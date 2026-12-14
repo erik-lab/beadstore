@@ -81,11 +81,14 @@ and local SQLite DB all persist on disk. Just:
 > changed. On Windows (PowerShell) the venv puts these in `Scripts/`, not `bin/`:
 >
 > ```powershell
+> cd backend
 > ./.venv/Scripts/pip install -r requirements.txt
 > ./.venv/Scripts/alembic upgrade head
 > ```
 >
-> On macOS/Linux use `./.venv/bin/` instead. Import Inventory, for instance, added both a
+> On macOS/Linux use `./.venv/bin/` instead. The `cd backend` matters: `requirements.txt` and
+> `alembic.ini` live there, not at the repo root, so running these from the root fails with
+> "Could not open requirements file". Import Inventory, for instance, added both a
 > dependency (`openpyxl`) and a migration — without the former, `.xlsx` uploads return a 503
 > explaining it while every other format keeps working.
 
