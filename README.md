@@ -127,18 +127,39 @@ does not touch `.env` or the database, only the `.venv` folder's installed packa
 certificate"** — this is a local machine/network issue, not a repo problem. Almost always caused by
 a corporate VPN, antivirus, or firewall product doing "HTTPS scanning" (Zscaler, Netskope, some
 antivirus web-protection features) that intercepts the connection with its own certificate, which
-Python's bundled trust store (`certifi`) doesn't know about. Fastest unblock:
+Python's bundled trust store (`certifi`) doesn't know about.
+
+**Fix it properly — upgrade pip.** pip 24.2 and newer verify against the OS certificate store (the
+same one the browser trusts) by default, so this stops recurring on every dependency change. The
+catch is that upgrading pip is itself a download, so a stale pip can't fetch its own replacement.
+Break the cycle with the `truststore` package, which is already a dependency of this project and so
+is already installed in the venv:
+
+```bash
+cd backend
+pip install --use-feature=truststore --upgrade pip
+pip --version          # confirm it actually moved
+pip install -r requirements.txt
+```
+
+`--use-feature=truststore` exists from pip 22.2 on and imports `truststore` from the environment,
+so it works even on the pip that `python -m venv` shipped with. After the upgrade, plain
+`pip install` needs no flags.
+
+> **Check the version number, don't trust the exit.** A pip too old to fetch anything reports its
+> own failed self-upgrade as `WARNING: There was an error checking the latest version of pip` and
+> exits 0 — it looks like it worked. Only `pip --version` tells you.
+
+**Fastest unblock, if you just need this one install to go through:**
 
 ```bash
 pip install --trusted-host pypi.org --trusted-host files.pythonhosted.org -r requirements.txt
 ```
 
-This only relaxes certificate checking for those two PyPI hosts, for this one install — it doesn't
-change how the app itself talks to Supabase/Etsy/anything else. If you'd rather fix the actual
-trust issue instead of working around it, the usual culprit is the machine's intercepting root CA
-not being in `certifi`'s bundle — ask whoever manages the machine's antivirus/VPN software for its
-root certificate, or look into the `pip-system-certs` package (which makes Python trust the OS
-certificate store instead of its own bundled one).
+This relaxes certificate checking for those two PyPI hosts, for that one install — it doesn't
+change how the app itself talks to Supabase/Etsy/anything else. Note that pip resolves the whole
+requirements file or none of it: a host failure on any single line aborts the run before the lines
+below it are attempted, however optional their comments say they are.
 
 **`CERTIFICATE_VERIFY_FAILED` from the app, not just pip** — something local is
 intercepting HTTPS (corporate proxy, VPN, or antivirus HTTPS scanning) and presenting its own

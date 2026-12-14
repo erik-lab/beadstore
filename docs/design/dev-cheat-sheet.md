@@ -21,15 +21,24 @@ Skipping these is the usual cause of an import error or a "relation does not exi
 a pull.
 
 If pip dies with `SSL: CERTIFICATE_VERIFY_FAILED` / "unable to get local issuer certificate",
-that's local HTTPS interception, not a broken venv. Bypass verification for PyPI's hosts:
+that's local HTTPS interception, not a broken venv. The durable fix is a current pip, which trusts
+the OS certificate store; `truststore` is already installed, so it can bootstrap the upgrade:
+
+```bash
+pip install --use-feature=truststore --upgrade pip
+pip --version          # a pip too old to fetch reports its own failure as a WARNING and exits 0
+```
+
+To bypass verification for just one install instead:
 
 ```bash
 pip install --trusted-host pypi.org --trusted-host files.pythonhosted.org -r requirements.txt
 ```
 
-`openpyxl` is the only dependency that can fail without breaking the app — it's imported lazily,
-so `.xlsx` uploads return a 503 telling you to install it while every other Import Inventory
-format (CSV, pasted text, dictation, .docx, PDF, photos) keeps working.
+Several dependencies are imported lazily and degrade to a 503 naming the missing package rather
+than breaking startup: `openpyxl` (.xlsx intake), `pillow-heif` (HEIC photos), `boto3` (S3 storage),
+`numpy`/`tifffile` (Mold Designer). That buys nothing during install, though — pip resolves the
+whole requirements file or none of it, so one unreachable line aborts the lines below it.
 
 ## Ports (this project)
 
