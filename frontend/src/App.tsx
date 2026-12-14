@@ -39,6 +39,7 @@ import { CategoryMaintenancePage } from "./pages/utilities/CategoryMaintenancePa
 import { AuditLogPage } from "./pages/utilities/AuditLogPage";
 import { RecordSalePage } from "./pages/utilities/RecordSalePage";
 import { EtsyStatusPage } from "./pages/utilities/EtsyStatusPage";
+import { MoldDesignerPage } from "./pages/utilities/MoldDesignerPage";
 import { SettingsPage } from "./pages/SettingsPage";
 
 function App() {
@@ -108,6 +109,7 @@ function App() {
             <Route path="utilities/audit-log" element={<AuditLogPage />} />
             <Route path="utilities/record-sale" element={<RecordSalePage />} />
             <Route path="utilities/etsy" element={<EtsyStatusPage />} />
+            <Route path="utilities/mold-designer" element={<MoldDesignerPage />} />
 
             <Route path="settings" element={<SettingsPage />} />
 

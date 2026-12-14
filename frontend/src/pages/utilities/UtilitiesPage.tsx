@@ -27,6 +27,11 @@ const UTILITIES = [
     description: "Testing tool: record a sale and see it decrement inventory. No frills.",
   },
   {
+    to: "/utilities/mold-designer",
+    title: "Mold Designer",
+    description: "Turn a place into a 3D-printable topographic piece and casting mold.",
+  },
+  {
     to: "/utilities/etsy",
     title: "Etsy Integration",
     description: "Connect a shop, push a listing, pull orders. Points at the built-in simulator locally.",

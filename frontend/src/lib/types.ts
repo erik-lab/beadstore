@@ -565,3 +565,64 @@ export function describeItem(item: {
   const freeText = item.unresolved_description ?? item.expected_item_description ?? item.unresolved_item_description;
   return freeText ? `Unresolved: ${freeText}` : "Unresolved item";
 }
+
+// ---------------------------------------------------------- mold designer
+
+/** One settings field, described by the server so the form can't drift from
+ *  the engine's own Settings dataclass. */
+export interface MoldField {
+  name: string;
+  /** Heading to show this field under; the server fixes the order too. */
+  group: string;
+  label: string;
+  help: string;
+  default: number | string | boolean;
+  type: "number" | "choice" | "bool";
+  choices: string[] | null;
+  min: number | null;
+  max: number | null;
+  integer: boolean;
+}
+
+export interface MoldOptions {
+  fields: MoldField[];
+  /** Print quality name to mesh spacing in mm, e.g. { fdm: 0.2, resin: 0.1 }. */
+  resolutions: Record<string, number>;
+  default_resolution: string;
+  /** Required by the data providers. Shown verbatim. */
+  attribution: string[];
+}
+
+export interface MoldPreview {
+  png_base64: string;
+  info: Record<string, number | null>;
+  bbox: number[];
+  suggested_name: string;
+  /** Field name to the reason it currently has no effect. */
+  inert_fields: Record<string, string>;
+}
+
+export interface MoldDesign {
+  id: string;
+  name: string;
+  place_query: string | null;
+  miles: number | null;
+  bbox: number[];
+  settings: Record<string, number | string | boolean>;
+  info: Record<string, number | null>;
+  preview_bytes: number | null;
+  last_error: string | null;
+  created_at: string;
+  preview_url: string | null;
+  downloads: Record<string, string>;
+}
+
+/** The engine reports these; only the ones worth showing are labelled. */
+export const MOLD_INFO_LABELS: Record<string, string> = {
+  m_per_mm: "Scale (m per mm)",
+  depth_mm: "Cast depth (mm)",
+  zmin: "Lowest point (m)",
+  zmax: "Highest point (m)",
+  land_x: "Land exaggeration",
+  sea_x: "Sea exaggeration",
+};

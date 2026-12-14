@@ -11,6 +11,7 @@ from app.models.inventory_adjustment import InventoryAdjustment
 from app.models.inventory_intake import InventoryIntakeBatch, InventoryIntakeRow
 from app.models.inventory_unit import InventoryUnit
 from app.models.location import Location
+from app.models.mold_job import MoldJob
 from app.models.piece_creation import PieceComponent, PieceCreation
 from app.models.product import Product
 from app.models.product_category import ProductCategory, ProductSubtype
@@ -37,6 +38,7 @@ __all__ = [
     "InventoryIntakeRow",
     "InventoryUnit",
     "Location",
+    "MoldJob",
     "PieceComponent",
     "PieceCreation",
     "Product",

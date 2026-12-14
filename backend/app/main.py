@@ -29,6 +29,7 @@ from app.routers import (
     order_email_parse,
     piece_creations,
     product_categories,
+    mold_designer,
     product_images,
     products,
     purchase_orders,
@@ -82,6 +83,7 @@ app.include_router(api_access.router, prefix="/api/v1")
 app.include_router(sales.router, prefix="/api/v1")
 app.include_router(storefront.router, prefix="/api/v1")
 app.include_router(etsy.router, prefix="/api/v1")
+app.include_router(mold_designer.router, prefix="/api/v1")
 
 if settings.etsy_simulator_enabled:
     # Deliberately outside /api/v1 — this stands in for Etsy's own servers

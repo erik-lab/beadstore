@@ -248,7 +248,7 @@ cd backend
 ./.venv/bin/python -m pytest -q
 ```
 
-352 tests covering: auth (including the profile-auto-provisioning race condition), product CRUD
+387 tests covering: auth (including the profile-auto-provisioning race condition), product CRUD
 and validation, inventory unit CRUD and adjustments, purchase order creation and line validation,
 receiving against an existing order (full match, shortage, overage, damaged, substitution,
 unresolved, multiple receipts against the same line reconciling cumulatively), retroactive
@@ -259,7 +259,10 @@ price-tampering resistance), and the Etsy integration (OAuth/PKCE handshake, pus
 webhook signature verification) driven against the built-in Etsy simulator rather than mocked, and
 product codes (check-character validation, uniqueness, immutability), product images (the storage
 adapter driven for real against local storage, EXIF/GPS stripping, orientation, resizing, ordering
-and duplicate detection), and
+and duplicate detection), the Mold Designer (the engine driven for real on synthetic terrain
+with no network, the elevation-cache filename pinned to what the engine looks for, the settings
+contract, the greyed-out-field rules, and the design lifecycle through to both print qualities),
+and
 inventory intake (text extraction from CSV/XLSX/DOCX/HTML, missing-field flagging, row editing and
 bulk fill, per-field new-vs-existing match indicators, per-row commit isolation, existing-product
 matching and re-matching after a correction, and keeping staging churn out of
@@ -351,6 +354,13 @@ Supabase project:
   `uploadListingImage` and `updateListing(state=active)` — both now implemented and driven against
   the simulator. The older `image_url` / `image_status` / `media_notes` columns on `products` are
   superseded by the `product_images` table and remain unused.
+- The Mold Designer turns a place into a 3D-printable topographic piece and casting mold (see
+  `docs/design/mold-designer.md`). Saved designs store the recipe — resolved area plus settings —
+  and the STLs are regenerated on download, so a design costs ~100KB instead of 8-80MB and the
+  print quality (FDM 0.2mm or resin 0.1mm) is chosen per download rather than fixed at save time.
+  Engine runs hold a lock: a 50mm round piece at 0.1mm peaks at 266MB, measured, and the app
+  shares one small instance. Uploading your own GeoTIFF is the one engine input not exposed —
+  it's the only thing that would need rasterio, which installs 118MB of GDAL.
 - Activating an Etsy listing is deliberately a separate action from pushing one, and never
   automatic: going active is what Etsy's per-listing fee pays for, so a price or stock sync must
   not be able to trigger it. Pushed listings stay drafts until someone presses Activate.
