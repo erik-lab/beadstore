@@ -11,6 +11,7 @@ import uuid
 import zipfile
 from datetime import date
 
+import httpx
 import pytest
 
 from app.models.enums import IntakeBatchStatus, IntakeRowStatus, IntakeSourceKind, UnitType
@@ -1152,3 +1153,99 @@ def test_unknown_batch_and_row_ids_are_404(client, auth_headers):
     assert client.patch(
         f"/api/v1/inventory-intake/rows/{uuid.uuid4()}", json={"quantity": 1}, headers=auth_headers
     ).status_code == 404
+
+
+# --- The parse request the API actually has to accept -------------------------
+#
+# Every test above stubs the Anthropic call, so none of them can catch a schema
+# the API rejects. These check the request's shape directly.
+
+
+def _union_typed_parameters(node, path=""):
+    """Every parameter in the schema declared as a union, e.g. ["string", "null"]."""
+    found = []
+    if isinstance(node, dict):
+        if isinstance(node.get("type"), list) and len(node["type"]) > 1:
+            found.append(path)
+        if "anyOf" in node:
+            found.append(f"{path} (anyOf)")
+        for name, child in (node.get("properties") or {}).items():
+            found += _union_typed_parameters(child, f"{path}/{name}")
+        if "items" in node:
+            found += _union_typed_parameters(node["items"], f"{path}[]")
+    return found
+
+
+def test_the_model_is_one_that_allows_this_many_union_types():
+    """The schema is built from nullable unions, which Claude 5.5 and earlier cap at 16.
+
+    Reverting MODEL to an earlier model (Haiku 4.5 was the original choice) makes
+    every parse fail with a bare 400 — `Schema is too complex for compilation.` —
+    which is indistinguishable from an outage from the UI. The guard is the model
+    generation, so pin the pairing rather than the count.
+    """
+    unions = _union_typed_parameters(intake_parse._result_schema())
+    assert len(unions) > 16, (
+        "The schema no longer exceeds the 16-union cap, so this test no longer "
+        "guards anything — re-check whether an earlier model is now viable."
+    )
+    assert intake_parse.MODEL in {
+        "claude-haiku-5-5",
+        "claude-sonnet-5-5",
+        "claude-sonnet-5-6",
+        "claude-opus-5-5",
+        "claude-opus-5-6",
+    }, (
+        f"{intake_parse.MODEL} predates the lifting of the 16-union-type cap, but the "
+        f"schema declares {len(unions)} union-typed parameters."
+    )
+
+
+def test_the_schema_uses_only_supported_json_schema_keywords():
+    """Keywords outside JSON Schema (OpenAPI's `nullable`, Pydantic's `ge`) are a 400."""
+    rejected = {"nullable", "example", "ge", "gt", "le", "lt", "multiple_of", "minimum", "maximum"}
+
+    def walk(node, path=""):
+        if isinstance(node, dict):
+            for key in node:
+                assert key not in rejected, f"{path}: unsupported keyword {key!r}"
+            if node.get("type") == "object":
+                assert node.get("additionalProperties") is False, (
+                    f"{path}: objects must set additionalProperties to false"
+                )
+            for name, child in (node.get("properties") or {}).items():
+                walk(child, f"{path}/{name}")
+            if "items" in node:
+                walk(node["items"], f"{path}[]")
+
+    walk(intake_parse._result_schema())
+
+
+def test_a_rejected_request_says_retrying_will_not_help(client, auth_headers, monkeypatch):
+    """A 400 is this code's fault, so the message mustn't invite a pointless retry."""
+    monkeypatch.setattr(intake_parse.settings, "anthropic_api_key", "test-key", raising=False)
+
+    class Rejecting:
+        def __init__(self, *args, **kwargs):
+            self.messages = self
+
+        def create(self, **kwargs):
+            raise intake_parse.anthropic.APIStatusError(
+                "Schema is too complex for compilation.",
+                response=httpx.Response(
+                    400, request=httpx.Request("POST", "https://api.anthropic.com/v1/messages")
+                ),
+                body=None,
+            )
+
+    monkeypatch.setattr(intake_parse.anthropic, "Anthropic", Rejecting)
+
+    response = client.post(
+        "/api/v1/inventory-intake/parse-text",
+        json={"text": "5 strands of 5x3mm Czech rondelle, from Fire Mountain @ $3.50"},
+        headers=auth_headers,
+    )
+
+    assert response.status_code == 502
+    assert "misconfigured" in response.json()["detail"]
+    assert "Try again" not in response.json()["detail"]

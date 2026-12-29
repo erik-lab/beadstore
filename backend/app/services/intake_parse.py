@@ -11,6 +11,7 @@ the whole point: a null becomes a flagged gap on the review screen, which is
 far more useful than a confident guess that looks like data.
 """
 import json
+import logging
 
 import anthropic
 from fastapi import HTTPException, status
@@ -24,9 +25,19 @@ from app.models.product_category import ProductCategory, ProductSubtype
 from app.models.vendor import Vendor
 from app.services.product_service import ATTRIBUTE_FIELDS
 
+logger = logging.getLogger(__name__)
+
 settings = get_settings()
 
-MODEL = "claude-haiku-4-5"
+# Claude 5.5 and earlier cap a structured-output schema at 16 parameters using
+# union types ("type": ["string", "null"]) and 24 optional parameters, counted
+# across the whole request. Every field here is a nullable union by design — a
+# null is what becomes a flagged gap on the review screen — so the row schema
+# alone is 29 of them and any earlier model rejects the request outright with
+# `Schema is too complex for compilation.` Models after 5.5 drop those counted
+# caps and keep only an internal size limit, so the model choice is load-bearing,
+# not a preference. Haiku 5.5 is also a tenth of Haiku 4.5's price.
+MODEL = "claude-haiku-5-5"
 MAX_ROWS = 200
 # How many existing values per attribute to show the model. Enough to convey
 # house vocabulary without turning the prompt into the whole taxonomy.
@@ -276,12 +287,40 @@ def _call_model(content: list[dict], db: Session) -> dict:
     try:
         response = client.messages.create(
             model=MODEL,
-            max_tokens=8192,
+            # Thinking is on by default from Haiku 5.5 onwards and spends the same
+            # budget as the answer, so the old 8192 would now cut long imports
+            # short. 16000 is the ceiling that keeps a non-streaming request
+            # inside the SDK's HTTP timeout.
+            max_tokens=16000,
             system=system,
             messages=[{"role": "user", "content": content}],
-            output_config={"format": {"type": "json_schema", "schema": _result_schema()}},
+            output_config={
+                "format": {"type": "json_schema", "schema": _result_schema()},
+                # Set explicitly because the default differs between model
+                # generations. Reading values off a page is mechanical work, and
+                # this path runs on every upload, so it doesn't earn deep thinking.
+                "effort": "low",
+            },
         )
     except anthropic.APIStatusError as exc:
+        # Log the API's own explanation. Without it a 400 — which always means
+        # this code sent something the API rejected, not a transient fault —
+        # reads identically to an outage, and the only clue Patti can relay is
+        # a bare status number.
+        logger.error(
+            "Anthropic rejected the intake parse request (HTTP %s) for model %s: %s",
+            exc.status_code,
+            MODEL,
+            getattr(exc, "message", None) or exc,
+        )
+        if exc.status_code == 400:
+            raise HTTPException(
+                status_code=status.HTTP_502_BAD_GATEWAY,
+                detail=(
+                    "AI parsing is misconfigured on the server, so retrying won't help — "
+                    "the reason is in the server log. Enter the items manually for now."
+                ),
+            )
         raise HTTPException(
             status_code=status.HTTP_502_BAD_GATEWAY,
             detail=f"AI parsing failed ({exc.status_code}). Try again, or enter the items manually.",
