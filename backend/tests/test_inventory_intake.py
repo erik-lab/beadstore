@@ -1114,8 +1114,12 @@ def test_parser_is_held_to_the_units_the_review_screen_offers():
     """`lot` is a real UnitType but isn't in the UI dropdown, so the parser
     mustn't emit it — a ready row with an unselectable unit reads as a bug."""
     schema = intake_parse._row_schema()
-    allowed = set(schema["properties"]["unit_type"]["enum"])
-    assert allowed == ({unit.value for unit in UnitType} - {"lot"}) | {None}
+    branches = schema["properties"]["unit_type"]["anyOf"]
+    allowed = set(next(branch for branch in branches if "enum" in branch)["enum"])
+    assert allowed == {unit.value for unit in UnitType} - {"lot"}
+    # Null is a separate branch rather than an enum member — see
+    # test_a_nullable_enum_is_expressed_as_an_anyOf for why.
+    assert {"type": "null"} in branches
 
 
 def test_parse_without_an_api_key_reports_it_clearly(client, auth_headers, monkeypatch):
@@ -1201,24 +1205,94 @@ def test_the_model_is_one_that_allows_this_many_union_types():
     )
 
 
-def test_the_schema_uses_only_supported_json_schema_keywords():
-    """Keywords outside JSON Schema (OpenAPI's `nullable`, Pydantic's `ge`) are a 400."""
-    rejected = {"nullable", "example", "ge", "gt", "le", "lt", "multiple_of", "minimum", "maximum"}
+def test_the_schema_obeys_the_structured_output_rules():
+    """Check the schema against the API's documented constraints, offline.
 
-    def walk(node, path=""):
-        if isinstance(node, dict):
-            for key in node:
-                assert key not in rejected, f"{path}: unsupported keyword {key!r}"
-            if node.get("type") == "object":
-                assert node.get("additionalProperties") is False, (
-                    f"{path}: objects must set additionalProperties to false"
-                )
-            for name, child in (node.get("properties") or {}).items():
-                walk(child, f"{path}/{name}")
-            if "items" in node:
-                walk(node["items"], f"{path}[]")
+    Each rule here is one the API enforces with a 400 before the model runs, so
+    breaking any of them breaks every parse, not some of them. Two were found
+    the expensive way — by a real request failing in production — which is what
+    this test exists to stop.
+    """
+    unsupported_keywords = {
+        "nullable",  # OpenAPI's; use a type list with null, or an anyOf branch
+        "oneOf",  # use anyOf
+        "not",
+        "minimum",
+        "maximum",
+        "exclusiveMinimum",
+        "exclusiveMaximum",
+        "multipleOf",
+        "multiple_of",
+        "maxItems",
+        "uniqueItems",
+        "example",
+        "ge",
+        "gt",
+        "le",
+        "lt",
+        "max_digits",
+        "decimal_places",
+    }
+    problems = []
 
-    walk(intake_parse._result_schema())
+    def check(node, path="(root)"):
+        if not isinstance(node, dict):
+            return
+
+        for keyword in sorted(set(node) & unsupported_keywords):
+            problems.append(f"{path}: unsupported keyword {keyword!r}")
+
+        union_type = isinstance(node.get("type"), list) and len(node["type"]) > 1
+        if union_type and ({"enum", "const", "allOf"} & set(node)):
+            problems.append(
+                f"{path}: 'enum'/'const'/'allOf' beside a union type array "
+                f"({node['type']}) — make the enum one branch of an anyOf and "
+                f'{{"type": "null"}} the other'
+            )
+
+        if "anyOf" in node:
+            # Annotations are fine next to anyOf; structural keywords are not.
+            for keyword in sorted({"type", "properties", "items", "enum", "const"} & set(node)):
+                problems.append(f"{path}: {keyword!r} in the same object as 'anyOf'")
+            for index, branch in enumerate(node["anyOf"]):
+                check(branch, f"{path}/anyOf[{index}]")
+
+        if node.get("type") == "object":
+            if node.get("additionalProperties") is not False:
+                problems.append(f"{path}: objects must set additionalProperties to false")
+            if "minItems" in node:
+                problems.append(f"{path}: minItems on an object")
+
+        if "minItems" in node and node["minItems"] not in (0, 1):
+            problems.append(f"{path}: minItems must be 0 or 1, got {node['minItems']!r}")
+
+        for name, child in (node.get("properties") or {}).items():
+            check(child, f"{path}/{name}")
+        if "items" in node:
+            check(node["items"], f"{path}[]")
+
+    check(intake_parse._result_schema())
+    assert not problems, "schema violates structured-output rules:\n  " + "\n  ".join(problems)
+
+
+def test_a_nullable_enum_is_expressed_as_an_anyOf():
+    """The specific shape that failed in production, pinned.
+
+    `unit_type` is the one enum that can be null. Written the obvious way —
+    `"type": ["string", "null"]` with None in the enum — the API rejects the
+    whole request with `Enum value 'strand' does not match declared type`.
+    """
+    unit_type = intake_parse._result_schema()["properties"]["rows"]["items"]["properties"][
+        "unit_type"
+    ]
+
+    assert "type" not in unit_type, "an enum that allows null must use anyOf, not a type array"
+    branches = unit_type["anyOf"]
+    assert {"type": "null"} in branches
+    enum_branch = next(b for b in branches if "enum" in b)
+    assert enum_branch["type"] == "string"
+    assert None not in enum_branch["enum"], "null belongs in its own branch, not in the enum"
+    assert set(enum_branch["enum"]) == set(intake_parse.PARSEABLE_UNIT_TYPES)
 
 
 def test_a_rejected_request_says_retrying_will_not_help(client, auth_headers, monkeypatch):

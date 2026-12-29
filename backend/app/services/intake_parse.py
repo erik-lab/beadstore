@@ -117,9 +117,15 @@ def _row_schema() -> dict:
                 "type": ["number", "null"],
                 "description": "How many units are on hand or received. Null if the source doesn't say.",
             },
+            # An `enum` cannot sit beside a union type array: the API requires
+            # the enum to be one branch of an `anyOf`, with {"type": "null"} as
+            # the other. `description` is an annotation and is allowed next to
+            # `anyOf` — `type` and `properties` are not, and are a 400.
             "unit_type": {
-                "type": ["string", "null"],
-                "enum": PARSEABLE_UNIT_TYPES + [None],
+                "anyOf": [
+                    {"type": "string", "enum": PARSEABLE_UNIT_TYPES},
+                    {"type": "null"},
+                ],
                 "description": (
                     "The unit the quantity counts. Use 'unknown' only when the source clearly "
                     "states a quantity but no unit; use null when nothing suggests a unit."

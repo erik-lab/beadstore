@@ -310,13 +310,49 @@ compilation.` — an HTTP 400, before the model runs, on every single parse.
 Models after 5.5 drop the counted caps and keep only an internal size limit.
 
 This shipped broken on `claude-haiku-4-5` and every parse failed with a bare
-`AI parsing failed (400)`. Two tests in `test_inventory_intake.py` now guard
-it: one asserts the schema still exceeds 16 unions *and* that `MODEL` is a
-generation that permits it, the other that the schema uses no keyword the API
-rejects. Adding an attribute field raises the union count, so if the pairing
-ever has to change, change the model, not the nullability.
+`AI parsing failed (400)`. Adding an attribute field raises the union count, so
+if the pairing ever has to change, change the model, not the nullability.
 
 Haiku 5.5 is also about a tenth of Haiku 4.5's price per token.
+
+### A nullable enum has to be an anyOf
+
+`unit_type` is the one field with both an enum and a null. Written the obvious
+way it is a second, independent 400:
+
+```python
+# Rejected: Enum value 'strand' does not match declared type '['string', 'null']'
+"unit_type": {"type": ["string", "null"], "enum": UNITS + [None]}
+```
+
+An `enum` cannot sit beside a union type array. It has to be one branch of an
+`anyOf`, with `{"type": "null"}` as the other:
+
+```python
+"unit_type": {"anyOf": [{"type": "string", "enum": UNITS}, {"type": "null"}]}
+```
+
+`description` is an annotation and is allowed next to `anyOf`. `type`,
+`properties`, `items`, `enum` and `const` are not, and are themselves a 400.
+The shape still counts as a union for the cap above, so the total stays 29.
+
+### What guards this now
+
+`test_the_schema_obeys_the_structured_output_rules` checks the whole schema
+offline against the API's documented constraints — unsupported keywords, enums
+beside union arrays, structural keywords beside `anyOf`, `additionalProperties`,
+`minItems` — and reports every violation at once with its path. Two further
+tests pin the specifics: the model/union-count pairing, and the `anyOf` shape of
+`unit_type`.
+
+Both of the 400s above were found by a real request failing, one after the
+other, because the AI call is stubbed in every other test. The validator exists
+so a third rule doesn't have to be discovered the same way.
+
+The order-email parser (`routers/order_email_parse.py`) sends its own schema to
+the same API. It has 6 union-typed parameters and no rule violations, so it is
+genuinely fine on Haiku 4.5 and was left alone — though it would also be ten
+times cheaper on Haiku 5.5.
 
 ### Thinking is on by default from 5.5 onwards
 
@@ -362,5 +398,5 @@ but don't close it — they only prove the request is accepted and the
 extraction is sane, not that the rows come back right.
 
 Everything around the parse — extraction, gap flagging, match indicators,
-editing, per-row commit isolation, audit behavior — is covered by 79 tests.
+editing, per-row commit isolation, audit behavior — is covered by 80 tests.
 The `parser_notes` field exists so the model can say what confused it.
