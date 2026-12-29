@@ -60,3 +60,28 @@ decision to record.
 | [0011](0011-inventory-as-units-not-a-running-total.md) | Inventory as discrete units, not a running total | Accepted |
 | [0012](0012-parse-schema-under-the-union-limit.md) | Hold the parse schema under the union limit, don't chase a model | Accepted |
 | [0013](0013-bulk-delete-is-a-purge.md) | Bulk product delete is a real purge | Accepted, **scheduled for removal** |
+| [0014](0014-server-mediated-oauth-for-mailboxes.md) | Mailbox OAuth moved server-side so tokens can persist | Accepted |
+| [0015](0015-errors-name-the-real-cause.md) | An error message names the real cause | Accepted — standing principle |
+| [0016](0016-opaque-shop-sku-separate-from-vendor-sku.md) | Opaque server-generated SKU, separate from the vendor's | Accepted |
+| [0017](0017-storefront-api-is-a-separate-face.md) | The storefront API is a separate face, not a filtered view | Accepted |
+| [0018](0018-scaffolding-ahead-of-need.md) | Build scaffolding ahead of need when retrofitting would be worse | Accepted — standing principle |
+| [0019](0019-etsy-against-a-local-simulator.md) | Build the Etsy integration against a local simulator | Accepted, with an acknowledged gap |
+| [0020](0020-pieces-extend-products-not-a-parallel-system.md) | A finished piece is a Product, not a parallel system | Accepted |
+| [0021](0021-mold-engine-adopted-not-vendored.md) | Adopt the mold engine as app code, not vendor or depend | Accepted |
+| [0022](0022-sqlite-for-tests-postgres-in-production.md) | SQLite in memory for tests, Postgres everywhere real | Accepted, with a known blind spot |
+| [0023](0023-unknown-vendor-is-a-real-row.md) | "Unknown Vendor" is a real row, not a null | Accepted |
+| [0024](0024-no-frontend-test-suite-drive-the-browser.md) | No frontend test suite; drive the real browser | Accepted, with the gap stated |
+| [0025](0025-pwa-not-a-native-app.md) | A PWA, not a native app | Accepted |
+
+## Standing principles
+
+Three of these are not one-off choices but rules applied repeatedly. They are
+the ones most worth reading before proposing a change:
+
+- [0015](0015-errors-name-the-real-cause.md) — an error message names the real
+  cause, distinguishes transient from permanent, and never blames a component
+  it has not checked.
+- [0018](0018-scaffolding-ahead-of-need.md) — build ahead of need only when
+  retrofitting gets *harder*, not merely later.
+- [0009](0009-avoid-heavy-dependencies.md) — write the format when the needed
+  subset is small and well-specified; keep heavy libraries lazy and optional.
