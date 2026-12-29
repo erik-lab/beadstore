@@ -1361,3 +1361,78 @@ def test_a_rejected_request_says_retrying_will_not_help(client, auth_headers, mo
     assert response.status_code == 502
     assert "misconfigured" in response.json()["detail"]
     assert "Try again" not in response.json()["detail"]
+
+
+# --- Importing the same source twice -----------------------------------------
+
+
+def _import_and_commit(client, auth_headers, product_name):
+    """Parse one row and commit it, returning the commit response."""
+    batch = post_text(client, auth_headers, text=f"stock: {product_name}").json()
+    return client.post(
+        f"/api/v1/inventory-intake/batches/{batch['id']}/commit", headers=auth_headers
+    )
+
+
+def test_importing_the_same_source_twice_adds_stock_to_the_same_product(
+    client, auth_headers, stub_parser, db_session
+):
+    """The second import must not create a second product.
+
+    This is what happens when Patti imports a file she has already imported, or
+    receives a repeat order of something she stocks. The row auto-matches on an
+    exact, case-insensitive product name within the same category, so the second
+    commit attaches a new inventory unit to the product the first one created.
+
+    Stock is tracked as separate units rather than one running total, because
+    each has its own cost, vendor, location and received date — two receipts of
+    the same bead at different prices are two lots, not one.
+    """
+    stub_parser["result"] = parse_result([parsed_row(product_name="8mm Round Czech Glass")])
+    first = _import_and_commit(client, auth_headers, "8mm Round Czech Glass")
+    assert first.status_code == 200, first.text
+
+    second = _import_and_commit(client, auth_headers, "8mm Round Czech Glass")
+    assert second.status_code == 200, second.text
+
+    products = db_session.query(Product).filter(Product.name == "8mm Round Czech Glass").all()
+    assert len(products) == 1, "the second import created a duplicate product"
+
+    units = db_session.query(InventoryUnit).filter(InventoryUnit.product_id == products[0].id).all()
+    assert len(units) == 2, "the second import did not add a second inventory unit"
+    assert {unit.quantity for unit in units} == {5.0}
+
+
+def test_the_match_is_exact_so_a_reworded_name_makes_a_second_product(
+    client, auth_headers, stub_parser, db_session
+):
+    """The flip side, and the reason a re-import can still duplicate.
+
+    Matching compares the whole name, case-insensitively — there is no fuzzy
+    matching. The parse is not deterministic, so re-importing a *messy* source,
+    where the model has to invent the name rather than copy a column, can word
+    it differently the second time and create a new product. Re-importing a
+    source that states names plainly is safe; the review screen is where a
+    reworded row gets pointed at the right product.
+    """
+    stub_parser["result"] = parse_result([parsed_row(product_name="8mm Round Czech Glass")])
+    _import_and_commit(client, auth_headers, "first")
+
+    stub_parser["result"] = parse_result([parsed_row(product_name="Czech glass round, 8mm")])
+    _import_and_commit(client, auth_headers, "second")
+
+    assert db_session.query(Product).count() == 2
+
+
+def test_case_and_whitespace_differences_still_match(
+    client, auth_headers, stub_parser, db_session
+):
+    """Capitalisation alone must not split a product in two."""
+    stub_parser["result"] = parse_result([parsed_row(product_name="8mm Round Czech Glass")])
+    _import_and_commit(client, auth_headers, "first")
+
+    stub_parser["result"] = parse_result([parsed_row(product_name="  8MM ROUND CZECH GLASS  ")])
+    _import_and_commit(client, auth_headers, "second")
+
+    assert db_session.query(Product).count() == 1
+    assert db_session.query(InventoryUnit).count() == 2

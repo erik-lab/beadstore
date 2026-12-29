@@ -848,3 +848,98 @@ legend {
   margin: 0;
   font-size: 12px;
 }
+
+/* --- Bulk selection on list tables ------------------------------------- */
+
+/* A danger button for destructive actions. Shares the sizing of .btn-primary
+   and .btn-secondary, which are declared together above. */
+.btn-danger {
+  display: inline-block;
+  padding: 8px 14px;
+  border-radius: 6px;
+  border: 1px solid transparent;
+  cursor: pointer;
+  text-decoration: none;
+  font-size: 14px;
+  background: var(--danger);
+  color: white;
+}
+
+.btn-danger:hover {
+  filter: brightness(0.92);
+}
+
+.btn-danger:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+/* Appears only while something is selected, so it must not shift the table
+   around as it comes and goes more than its own height. */
+.selection-bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 10px 14px;
+  margin-bottom: 8px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg-panel);
+  font-size: 14px;
+}
+
+.selection-bar > span {
+  margin-right: auto;
+  color: var(--text-h);
+  font-weight: 600;
+}
+
+.select-cell {
+  width: 36px;
+  text-align: center;
+}
+
+.select-cell input {
+  /* The form reset gives inputs a full-width block layout, which would stretch
+     a checkbox across the column. 18px rather than the ~13px default, because
+     this is tapped with a thumb on the phone as well as clicked. */
+  width: 18px;
+  height: 18px;
+  min-height: 0;
+  margin: 0;
+  cursor: pointer;
+}
+
+/* The checkbox itself can't be made finger-sized without looking absurd, so
+   the label around it takes the taps instead and fills the cell. Negative
+   margins let it spill into the cell's padding without changing row height. */
+.select-hit {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  margin: -10px -8px;
+  padding: 10px 8px;
+  cursor: pointer;
+}
+
+.row-selected > td {
+  background: var(--info-bg);
+}
+
+.reason-list {
+  margin: 6px 0 0;
+  padding-left: 20px;
+}
+
+.reason-list li + li {
+  margin-top: 4px;
+}
+
+.stack-sm {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 8px;
+}

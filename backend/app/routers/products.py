@@ -8,7 +8,13 @@ from app.core.security import get_current_user
 from app.models.enums import ActiveArchivedStatus
 from app.schemas.catalog_listing import CatalogListingRead
 from app.schemas.inventory_unit import InventoryUnitRead
-from app.schemas.product import ProductCreate, ProductRead, ProductUpdate
+from app.schemas.product import (
+    ProductCreate,
+    ProductDeleteRequest,
+    ProductDeleteResult,
+    ProductRead,
+    ProductUpdate,
+)
 from app.schemas.purchase_order import PurchaseOrderLineRead
 from app.schemas.receiving import ReceiptLineRead
 from app.services import product_service
@@ -60,6 +66,18 @@ def update_product(product_id: uuid.UUID, payload: ProductUpdate, db: Session = 
 @router.post("/{product_id}/archive", response_model=ProductRead)
 def archive_product(product_id: uuid.UUID, db: Session = Depends(get_db)):
     return product_service.archive_product(db, product_id)
+
+
+# POST rather than DELETE because the ids travel in a body: a DELETE with a
+# request body is legal but poorly supported by proxies and clients.
+@router.post("/delete", response_model=ProductDeleteResult)
+def delete_products(payload: ProductDeleteRequest, db: Session = Depends(get_db)):
+    """Permanently delete products, with their own stock and photos.
+
+    Products held by business history are reported back in `blocked` with the
+    reason, rather than failing the whole request.
+    """
+    return product_service.delete_products(db, payload.product_ids)
 
 
 @router.get("/{product_id}/inventory-units", response_model=list[InventoryUnitRead])

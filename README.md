@@ -272,7 +272,7 @@ cd backend
 ./.venv/bin/python -m pytest -q
 ```
 
-392 tests covering: auth (including the profile-auto-provisioning race condition), product CRUD
+400 tests covering: auth (including the profile-auto-provisioning race condition), product CRUD
 and validation, inventory unit CRUD and adjustments, purchase order creation and line validation,
 receiving against an existing order (full match, shortage, overage, damaged, substitution,
 unresolved, multiple receipts against the same line reconciling cumulatively), retroactive
@@ -362,6 +362,30 @@ Supabase project:
 - [ ] Confirm the free-text/unresolved item from the previous step shows under "Items Needing
       Product Match", then match it to a product and confirm it drops off the list.
 - [ ] Check the Dashboard counts reflect the above changes.
+
+## Deleting products in bulk
+
+The product list has a checkbox per row, a select-all in the header, and a
+`Delete` action that appears once something is selected. It exists so a round
+of test imports can be cleared out without archiving each product one at a
+time.
+
+**Delete is not archive.** Archiving keeps the product and hides it; this
+removes it, along with its own inventory units and photos (including the files
+in object storage). Intake history survives — the batch rows that referenced
+the product have their link nulled rather than being deleted with it.
+
+A product held by business history is **kept, not deleted**: a sale, a finished
+piece, a catalog listing, a purchase order line or a receipt line all block it,
+and the reason comes back naming which. That is reported per product, so
+selecting a dozen rows and finding one of them is on an order deletes the other
+eleven and tells you why the twelfth stayed. Archiving remains the way to retire
+something with history behind it.
+
+Worth knowing alongside the intake matcher: it only considers *active* products,
+so an archived leftover will not absorb a re-import of the same item — it
+quietly becomes a second product. Deleting test data avoids that; archiving it
+does not.
 
 ## Known Limitations
 

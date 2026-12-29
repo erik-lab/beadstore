@@ -626,3 +626,10 @@ export const MOLD_INFO_LABELS: Record<string, string> = {
   land_x: "Land exaggeration",
   sea_x: "Sea exaggeration",
 };
+
+/** Result of a bulk product delete. `blocked` maps a product id to the reason
+ *  it was kept, so a partial success can be reported per product. */
+export interface ProductDeleteResult {
+  deleted: string[];
+  blocked: Record<string, string>;
+}

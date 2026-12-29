@@ -1,7 +1,7 @@
 import uuid
 from datetime import datetime
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from app.models.enums import ActiveArchivedStatus, ImageStatus, ProductSourceType
 from app.schemas.common import NonBlankStr, ORMModel
@@ -107,3 +107,16 @@ class ProductRead(ORMModel):
     source_type: ProductSourceType
     created_at: datetime
     updated_at: datetime
+
+
+class ProductDeleteRequest(BaseModel):
+    # Capped so one request can't try to wipe the catalog. The product list
+    # pages at 200, so this covers selecting everything on screen.
+    product_ids: list[uuid.UUID] = Field(min_length=1, max_length=200)
+
+
+class ProductDeleteResult(BaseModel):
+    """Per-product outcome, so a partial success reports honestly."""
+
+    deleted: list[uuid.UUID]
+    blocked: dict[uuid.UUID, str]
