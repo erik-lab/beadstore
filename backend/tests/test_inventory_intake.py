@@ -1180,29 +1180,43 @@ def _union_typed_parameters(node, path=""):
     return found
 
 
-def test_the_model_is_one_that_allows_this_many_union_types():
-    """The schema is built from nullable unions, which Claude 5.5 and earlier cap at 16.
+UNION_TYPE_LIMIT = 16
 
-    Reverting MODEL to an earlier model (Haiku 4.5 was the original choice) makes
-    every parse fail with a bare 400 — `Schema is too complex for compilation.` —
-    which is indistinguishable from an outage from the UI. The guard is the model
-    generation, so pin the pairing rather than the count.
+
+def test_the_schema_stays_under_the_union_type_limit():
+    """At most 16 parameters may use a union type, counted across the request.
+
+    This is a hard API limit on every model up to and including version 5.5,
+    which is nearly all of them, and exceeding it rejects the whole request
+    before the model runs: every parse fails, not some. It shipped broken at 29,
+    and the fix was to keep the 15 product attributes as plain strings rather
+    than to chase a model that permits more.
+
+    Each nullable field added from here spends one of the remaining slots. When
+    they run out, make the new field a plain string and let
+    intake_service._clean() map "" to None, as the attributes do.
     """
     unions = _union_typed_parameters(intake_parse._result_schema())
-    assert len(unions) > 16, (
-        "The schema no longer exceeds the 16-union cap, so this test no longer "
-        "guards anything — re-check whether an earlier model is now viable."
+    assert len(unions) <= UNION_TYPE_LIMIT, (
+        f"{len(unions)} union-typed parameters, limit {UNION_TYPE_LIMIT}:\n  "
+        + "\n  ".join(unions)
     )
-    assert intake_parse.MODEL in {
-        "claude-haiku-5-5",
-        "claude-sonnet-5-5",
-        "claude-sonnet-5-6",
-        "claude-opus-5-5",
-        "claude-opus-5-6",
-    }, (
-        f"{intake_parse.MODEL} predates the lifting of the 16-union-type cap, but the "
-        f"schema declares {len(unions)} union-typed parameters."
+
+
+def test_an_unstated_attribute_is_dropped_whether_it_is_empty_or_null():
+    """The attributes are plain strings, so "" has to mean exactly what null did.
+
+    This is what makes the union-count fix invisible. Two things in
+    _row_attributes enforce it — _clean() returning None for blank text, and the
+    truthiness check on its result — and either alone is enough, so this pins
+    the observable behaviour rather than one of them. Lose both and every
+    unstated attribute is stored as an empty string, reading as present on the
+    review screen instead of as a gap.
+    """
+    assert intake_service._row_attributes({"color": "", "material": None, "size": "8mm"}) == (
+        '{"size": "8mm"}'
     )
+    assert intake_service._row_attributes({"color": "   ", "material": None}) is None
 
 
 def test_the_schema_obeys_the_structured_output_rules():
@@ -1271,7 +1285,31 @@ def test_the_schema_obeys_the_structured_output_rules():
         if "items" in node:
             check(node["items"], f"{path}[]")
 
-    check(intake_parse._result_schema())
+    schema = intake_parse._result_schema()
+    check(schema)
+
+    unions = _union_typed_parameters(schema)
+    if len(unions) > UNION_TYPE_LIMIT:
+        problems.append(
+            f"{len(unions)} parameters use union types, limit {UNION_TYPE_LIMIT}"
+        )
+
+    def optional_parameters(node, path="(root)"):
+        found = []
+        if isinstance(node, dict):
+            properties = node.get("properties") or {}
+            required = set(node.get("required") or [])
+            found += [f"{path}/{name}" for name in properties if name not in required]
+            for name, child in properties.items():
+                found += optional_parameters(child, f"{path}/{name}")
+            if "items" in node:
+                found += optional_parameters(node["items"], f"{path}[]")
+        return found
+
+    optional = optional_parameters(schema)
+    if len(optional) > 24:
+        problems.append(f"{len(optional)} optional parameters, limit 24: {optional}")
+
     assert not problems, "schema violates structured-output rules:\n  " + "\n  ".join(problems)
 
 

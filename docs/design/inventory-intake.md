@@ -292,28 +292,35 @@ value the import already holds.
   the same thing. Edit-distance suggestions ("did you mean...?") would be the
   natural next step if the flagging turns out not to be enough.
 
-## The model choice is load-bearing
+## The schema has a budget of 16 nullable fields
 
-`MODEL` in `intake_parse.py` cannot be moved to a model older than Claude 5.5,
-and the constraint is structural rather than about parse quality.
+A structured-output request may use at most **16 parameters with union types** —
+`"type": ["string", "null"]` or `anyOf` — counted across the whole request,
+along with at most 24 optional ones. Over either cap the API rejects the request
+before the model runs, so *every* parse fails rather than some.
 
-Every field in the output schema is a nullable union — `"type": ["string",
-"null"]` — because a null is what becomes a flagged gap on the review screen.
-That is the whole design. It also means the schema declares **29 union-typed
-parameters**: twelve on the row, fifteen attributes, `raw_fragment`, and
-`parser_notes`.
+That cap applies on every model up to and including version 5.5, which is nearly
+all of them; only the 5.6 models sit above the line. Treating it as a limit of
+old models is a mistake worth not repeating — it cost a round here, because
+Haiku 5.5 is named in the documentation as subject to it despite the heading
+saying "Claude 5.5 and earlier".
 
-Claude 5.5 and earlier cap a structured-output request at **16 union-typed
-parameters** and 24 optional ones, counted across the whole request. Over that
-cap the API rejects the request outright with `Schema is too complex for
-compilation.` — an HTTP 400, before the model runs, on every single parse.
-Models after 5.5 drop the counted caps and keep only an internal size limit.
+Nullability is this schema's whole design: a null becomes a flagged gap on the
+review screen, which is more useful than a confident guess. So the count is the
+binding constraint. It is held at **14** by keeping the 15 product attributes as
+plain strings rather than nullable ones, which costs nothing because
+`intake_service._clean()` and the truthiness check beside it already map `""`
+and `null` alike to `None`. Nothing downstream can tell the difference, and gap
+flagging is unaffected.
 
-This shipped broken on `claude-haiku-4-5` and every parse failed with a bare
-`AI parsing failed (400)`. Adding an attribute field raises the union count, so
-if the pairing ever has to change, change the model, not the nullability.
+The remaining 14 are the row's own twelve nullable fields, `raw_fragment`, and
+`parser_notes`. **Two slots are left.** A new nullable field spends one; when
+they run out, make the field a plain string and let `_clean` do the work, as the
+attributes do.
 
-Haiku 5.5 is also about a tenth of Haiku 4.5's price per token.
+Because the schema stays inside the documented limit, any model can run it, so
+`MODEL` is a cost choice rather than a correctness one. Haiku 5.5 is about a
+tenth of Haiku 4.5's price per token.
 
 ### A nullable enum has to be an anyOf
 
@@ -341,20 +348,23 @@ The shape still counts as a union for the cap above, so the total stays 29.
 `test_the_schema_obeys_the_structured_output_rules` checks the whole schema
 offline against the API's documented constraints — unsupported keywords, enums
 beside union arrays, structural keywords beside `anyOf`, `additionalProperties`,
-`minItems` — and reports every violation at once with its path. Two further
-tests pin the specifics: the model/union-count pairing, and the `anyOf` shape of
-`unit_type`.
+`minItems`, the 16-union cap and the 24-optional cap — and reports every
+violation at once with its path. Three further tests pin the specifics: the
+union count, the `anyOf` shape of `unit_type`, and that an unstated attribute is
+dropped whether it arrives as `""` or `null`.
 
-Both of the 400s above were found by a real request failing, one after the
-other, because the AI call is stubbed in every other test. The validator exists
-so a third rule doesn't have to be discovered the same way.
+All three of the 400s above were found by a real request failing, one after
+another, because the AI call is stubbed in every other test and nothing checked
+the request itself. The validator was added after the second and did not catch
+the third, because it was checking the rules already known rather than the
+documented limits; it now checks the counts too.
 
 The order-email parser (`routers/order_email_parse.py`) sends its own schema to
 the same API. It has 6 union-typed parameters and no rule violations, so it is
 genuinely fine on Haiku 4.5 and was left alone — though it would also be ten
 times cheaper on Haiku 5.5.
 
-### Thinking is on by default from 5.5 onwards
+### Thinking is on by default on Haiku 5.5
 
 Haiku 5.5 thinks adaptively unless told otherwise, and those tokens come out of
 the same `max_tokens` budget as the answer. The request therefore sets `effort`
@@ -398,5 +408,5 @@ but don't close it — they only prove the request is accepted and the
 extraction is sane, not that the rows come back right.
 
 Everything around the parse — extraction, gap flagging, match indicators,
-editing, per-row commit isolation, audit behavior — is covered by 80 tests.
+editing, per-row commit isolation, audit behavior — is covered by 81 tests.
 The `parser_notes` field exists so the model can say what confused it.

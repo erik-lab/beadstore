@@ -29,14 +29,17 @@ logger = logging.getLogger(__name__)
 
 settings = get_settings()
 
-# Claude 5.5 and earlier cap a structured-output schema at 16 parameters using
-# union types ("type": ["string", "null"]) and 24 optional parameters, counted
-# across the whole request. Every field here is a nullable union by design — a
-# null is what becomes a flagged gap on the review screen — so the row schema
-# alone is 29 of them and any earlier model rejects the request outright with
-# `Schema is too complex for compilation.` Models after 5.5 drop those counted
-# caps and keep only an internal size limit, so the model choice is load-bearing,
-# not a preference. Haiku 5.5 is also a tenth of Haiku 4.5's price.
+# A structured-output request may use at most 16 parameters with union types
+# — "type": ["string", "null"] or anyOf — counted across the whole request, on
+# every model up to and including version 5.5 (which is most of them; only the
+# 5.6 models sit above that line). Nullability is this schema's whole design,
+# because a null becomes a flagged gap on the review screen, so the count is
+# the binding constraint and it is held at 14 by keeping the 15 product
+# attributes as plain strings. See _attributes_schema.
+#
+# Staying under the documented limit means any model can run this, so the model
+# here is a cost choice, not a correctness one: Haiku 5.5 is about a tenth of
+# Haiku 4.5's price per token.
 MODEL = "claude-haiku-5-5"
 MAX_ROWS = 200
 # How many existing values per attribute to show the model. Enough to convey
@@ -75,16 +78,29 @@ def _attributes_schema() -> dict:
     Derived from ATTRIBUTE_FIELDS so adding a product attribute column can't
     silently leave the parser unable to populate it.
     """
+    # These are plain strings, not nullable unions, and that is deliberate: the
+    # 15 attributes would otherwise be 15 of the schema's union-typed parameters
+    # and push the request over the API's hard limit of 16 (see the module note
+    # on MODEL). An empty string carries the same meaning here, because
+    # intake_service._clean() already maps "" and null alike to None, so nothing
+    # downstream can tell the difference and gap flagging is unaffected.
     properties = {
         field: {
-            "type": ["string", "null"],
-            "description": ATTRIBUTE_DESCRIPTIONS.get(field, f"The {field.replace('_', ' ')}, if stated."),
+            "type": "string",
+            "description": (
+                ATTRIBUTE_DESCRIPTIONS.get(field, f"The {field.replace('_', ' ')}, if stated.")
+                + " Use an empty string if the source does not state it."
+            ),
         }
         for field in ATTRIBUTE_FIELDS
     }
     return {
         "type": "object",
-        "description": "Product attributes stated in the source. Null for anything not stated.",
+        "description": (
+            "Product attributes stated in the source. Use an empty string for anything "
+            "the source does not state — never a guess, and never a placeholder like "
+            "'unknown' or 'n/a'."
+        ),
         "properties": properties,
         "required": list(properties),
         "additionalProperties": False,
