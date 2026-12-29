@@ -28,6 +28,7 @@ is itself information.
 |---|---|
 | **Is the root-level venv deliberate?** | The README documents a `backend/`-local virtualenv; Erik's machine has it at the repository root. The documented commands therefore do not match his setup. Asked, not yet answered. Low stakes, but it means the setup instructions are wrong for the only person following them. |
 | **When is go-live, and what is the pre-flight list?** | [ADR-0013](../decisions/0013-bulk-delete-is-a-purge.md) is scheduled for removal at go-live, and [ADR-0004](../decisions/0004-shared-database-no-production-separation.md) needs resolving before real data lands. Both need a trigger date. |
+| **Is the test coverage inversion worth correcting?** | Core CRUD — the part Patti uses daily — is the *least* tested: purchase orders 4 tests, catalog listings 4, inventory units 5, receiving 8. The newer features have ten to twenty times as many (product images 87, intake 84). Found while mapping [`system-as-built.md`](../design/system-as-built.md); not yet raised as work. |
 
 ## Unverified against reality
 

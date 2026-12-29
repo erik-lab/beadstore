@@ -3,6 +3,22 @@
 Status: **Approved for implementation** (amendments incorporated below)
 Scope: Internal back-office system for inventory, product, catalog, supplier order, and receiving management. No customer-facing storefront.
 
+> ## ⚠️ This is a historical document
+>
+> It records the design **as approved before the build**, and it is kept
+> unchanged as that record. It is no longer a description of the system.
+>
+> The app has roughly three times the routes listed in §6. Product images are
+> not "placeholders only". AI extraction and automated vendor import, both on
+> the deferred list in §10, were later requested by Patti and built. A
+> storefront API and an Etsy integration exist.
+>
+> **For what actually runs, read [`system-as-built.md`](system-as-built.md).**
+>
+> Two parts of this document are still current and still authoritative:
+> **§3 (Data Model)** and **§6a (UI Terminology)**. The reasoning in §10 is
+> also worth reading — several of its assumptions became decision records.
+
 ---
 
 ## 1. Architecture

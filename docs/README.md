@@ -14,10 +14,22 @@ are deliberately **not** split by audience — see
 The project `README.md` at the repository root is the operational one: setup,
 troubleshooting, deployment, the acceptance checklist.
 
+## Start here
+
+[`design/system-as-built.md`](design/system-as-built.md) — what exists today,
+how well each part is verified, and where the weak points are.
+
+Read it before `design/mvp-technical-design.md`, which is a **historical
+approval document**: it describes the system as signed off before the build,
+lists a third of the routes the app now has, and calls features deferred that
+were later built. It is kept unchanged as that record, with its two still-
+current sections marked.
+
 ## Where to look for a given question
 
 | Question | Look in |
 |---|---|
+| What exists right now? | [`design/system-as-built.md`](design/system-as-built.md) |
 | How does X work? | `design/` |
 | Why is X that way, and could it be different? | `decisions/`, then `design/` |
 | What does Patti mean by "lot"? | [`owner/glossary.md`](owner/glossary.md) |
