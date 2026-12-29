@@ -8,6 +8,11 @@ approved technical design this implementation follows.
 - **Frontend**: React + Vite + TypeScript, in `frontend/`
 - **Database / Auth**: Supabase-hosted Postgres + Supabase Auth (email/password)
 
+This file is the operational one — setup, troubleshooting, deployment. For how the system is
+designed, why it is that way, and what Patti is trying to achieve, start at
+[`docs/README.md`](docs/README.md). In particular, [`docs/decisions/`](docs/decisions/) records
+what was rejected and why, which is the thing commit messages and design docs don't keep.
+
 ## Local Setup
 
 > **Windows (Git Bash) users:** a venv's executables live in `.venv/Scripts/` on Windows, not
