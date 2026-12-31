@@ -21,9 +21,12 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from app.models.enums import InventoryUnitStatus, UnitType  # noqa: E402
 from app.schemas.product import ProductCreate  # noqa: E402
 from app.services.product_service import ATTRIBUTE_FIELDS  # noqa: E402
+from scripts.md_to_html import render  # noqa: E402
 from scripts.seed_attribute_picklists import ATTRIBUTE_OPTIONS, CATEGORY_SUBTYPES  # noqa: E402
 
-OUT = Path(__file__).resolve().parent.parent.parent / "docs" / "samples" / "product-inventory-reference.md"
+_DOCS = Path(__file__).resolve().parent.parent.parent / "docs" / "samples"
+OUT = _DOCS / "product-inventory-reference.md"
+OUT_HTML = _DOCS / "product-inventory-reference.html"
 
 # Patti-facing label and plain description per product field. Keyed by the
 # column name so a field added to the model without a line here shows up as a
@@ -49,7 +52,7 @@ PRODUCT_FIELDS: dict[str, tuple[str, str]] = {
     "condition": ("Condition", "New, vintage, damaged, and so on."),
     "manufacturing_method": ("How it was made", "Pressed, lampwork, molded, and so on."),
     "design_motif": ("Design / motif", "The pattern or figure — leaf, skull, flower."),
-    "hole_configuration": ("Hole position", "Where the hole runs — top-drilled, centre-drilled, 2-hole."),
+    "hole_configuration": ("Hole position", "Where the hole runs — top-drilled, center-drilled, 2-hole."),
     "cut_style": ("Cut style", "Diamond cut, fancy cut, and so on."),
     "attributes_json": ("Other attributes", "Anything that doesn't fit the fields above, kept as free notes."),
     "image_status": ("Photo status", "Whether a photo has been attached."),
@@ -282,6 +285,13 @@ def main() -> None:
     text = build()
     OUT.write_text(text, encoding="utf-8")
     print(f"wrote {OUT} ({len(text):,} characters, {text.count(chr(10)):,} lines)")
+
+    # The HTML is the printable form: open it in any browser and Ctrl+P to
+    # PDF. Self-contained, so it needs no toolchain and works offline.
+    page = render(text, "Products and Inventory — what we record today")
+    OUT_HTML.write_text(page, encoding="utf-8")
+    print(f"wrote {OUT_HTML} ({len(page):,} characters)")
+    print("  -> open it in a browser and print to PDF (Letter, default margins)")
 
 
 if __name__ == "__main__":

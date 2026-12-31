@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Products and Inventory — what we record today</title><style>
+@page { size: Letter; margin: 18mm 16mm 16mm 16mm; }
+* { box-sizing: border-box; }
+body {
+  font: 10.5pt/1.55 "Segoe UI", -apple-system, system-ui, Arial, sans-serif;
+  color: #1c1c1e; margin: 0 auto; max-width: 190mm; padding: 10mm 6mm;
+  -webkit-print-color-adjust: exact; print-color-adjust: exact;
+}
+h1 { font-size: 22pt; margin: 0 0 4pt; letter-spacing: -0.4pt; }
+h2 {
+  font-size: 14pt; margin: 22pt 0 7pt; padding-bottom: 4pt;
+  border-bottom: 1.5pt solid #5b21b6; color: #4c1d95;
+  break-after: avoid; page-break-after: avoid;
+}
+h3 {
+  font-size: 11pt; margin: 14pt 0 4pt; color: #1c1c1e;
+  break-after: avoid; page-break-after: avoid;
+}
+p { margin: 0 0 7pt; }
+ul, ol { margin: 0 0 8pt; padding-left: 17pt; }
+li { margin: 0 0 2.5pt; }
+strong { font-weight: 600; }
+code {
+  font: 9pt/1.4 "Cascadia Mono", Consolas, monospace;
+  background: #f1f0f5; padding: 1pt 3pt; border-radius: 2pt;
+}
+hr { border: 0; border-top: 0.75pt solid #ddd; margin: 16pt 0; }
+blockquote {
+  margin: 9pt 0; padding: 7pt 11pt; background: #faf7ff;
+  border-left: 2.5pt solid #7c3aed; break-inside: avoid; page-break-inside: avoid;
+}
+blockquote p:last-child { margin-bottom: 0; }
+table {
+  border-collapse: collapse; width: 100%; margin: 7pt 0 11pt; font-size: 9.5pt;
+}
+thead { display: table-header-group; }
+th {
+  text-align: left; background: #f4f1fa; color: #3b0764; font-weight: 600;
+  padding: 5pt 7pt; border-bottom: 1pt solid #c4b5fd;
+}
+td { padding: 4.5pt 7pt; border-bottom: 0.5pt solid #e9e7ef; vertical-align: top; }
+tr { break-inside: avoid; page-break-inside: avoid; }
+tbody tr:nth-child(even) { background: #fbfafd; }
+td:nth-child(3), th:nth-child(3) { white-space: nowrap; }
+.lede { color: #555; font-size: 11pt; }
+sub { color: #777; font-size: 8pt; }
+</style></head>
+<body>
+<h1>Products and Inventory — what we record today</h1>
+<p>A reference for refining requirements. This lists every field the system currently holds for a <strong>product</strong> and for a <strong>stock item</strong>, and every drop-down list that exists to fill them in.</p>
+<p>Generated directly from the software, not written by hand, so it matches what actually runs today.</p>
+<hr>
+<h2>How to read this</h2>
+<p><strong>Required</strong> means the system won&#x27;t save without it. Almost nothing is required — a product needs only a name and a category. That is deliberate: a half-known item should still be recordable, and filled in later.</p>
+<p><strong>Entry type</strong> is how it&#x27;s filled in:</p>
+<ul>
+<li><em>Free text</em> — type anything.</li>
+<li><em>Suggested list</em> — a drop-down that suggests values, <strong>but you can always type something new</strong>. Anything you type becomes a suggestion next time.</li>
+<li><em>Fixed list</em> — a drop-down with a set list that can&#x27;t be added to without a change to the software.</li>
+</ul>
+<hr>
+<h2>1. Product fields</h2>
+<table><thead><tr>
+<th>Field</th>
+<th>What it holds</th>
+<th>Required</th>
+<th>Entry type</th>
+</tr></thead><tbody>
+<tr>
+<td>Name</td>
+<td>What the item is called. The only thing that must be filled in, besides the category.</td>
+<td><strong>Yes</strong></td>
+<td>Free text</td>
+</tr>
+<tr>
+<td>Category</td>
+<td>The broad group: Beads, Findings, Chains, Charms, Clasps.</td>
+<td><strong>Yes</strong></td>
+<td>Pick from list</td>
+</tr>
+<tr>
+<td>Subtype</td>
+<td>A narrower kind within the category. Choosing &#x27;Other&#x27; lets you type your own.</td>
+<td>No</td>
+<td>Pick from list</td>
+</tr>
+<tr>
+<td>Subtype (typed)</td>
+<td>Holds what you typed when the subtype list didn&#x27;t have it.</td>
+<td>No</td>
+<td>Free text</td>
+</tr>
+<tr>
+<td>Description</td>
+<td>Free notes about the item.</td>
+<td>No</td>
+<td>Free text</td>
+</tr>
+<tr>
+<td>Shop code</td>
+<td>Generated automatically, e.g. BS-7K3QZ4. Never changes. Goes on bin labels and Etsy.</td>
+<td>No</td>
+<td>Automatic</td>
+</tr>
+<tr>
+<td>Supplier&#x27;s code</td>
+<td>Whatever code the supplier uses. Two suppliers may use the same one.</td>
+<td>No</td>
+<td>Free text</td>
+</tr>
+<tr>
+<td>Material</td>
+<td>What it&#x27;s made of.</td>
+<td>No</td>
+<td>Suggested list</td>
+</tr>
+<tr>
+<td>Color</td>
+<td>Main color.</td>
+<td>No</td>
+<td>Suggested list</td>
+</tr>
+<tr>
+<td>Size</td>
+<td>Dimensions, e.g. 8mm or 5x3mm.</td>
+<td>No</td>
+<td>Suggested list</td>
+</tr>
+<tr>
+<td>Shape</td>
+<td>Round, rondelle, bicone, and so on.</td>
+<td>No</td>
+<td>Suggested list</td>
+</tr>
+<tr>
+<td>Finish</td>
+<td>Surface treatment — matte, metallic, frosted.</td>
+<td>No</td>
+<td>Suggested list</td>
+</tr>
+<tr>
+<td>Hole size</td>
+<td>Diameter of the hole.</td>
+<td>No</td>
+<td>Suggested list <em>(empty)</em></td>
+</tr>
+<tr>
+<td>Origin</td>
+<td>Where it was made, e.g. Czech Republic.</td>
+<td>No</td>
+<td>Suggested list <em>(empty)</em></td>
+</tr>
+<tr>
+<td>Strand length</td>
+<td>How long a strand is, e.g. 16 inches.</td>
+<td>No</td>
+<td>Suggested list <em>(empty)</em></td>
+</tr>
+<tr>
+<td>Count per unit</td>
+<td>How many beads on a strand or in a bag.</td>
+<td>No</td>
+<td>Suggested list <em>(empty)</em></td>
+</tr>
+<tr>
+<td>Grade</td>
+<td>Quality grading, where a supplier gives one.</td>
+<td>No</td>
+<td>Suggested list <em>(empty)</em></td>
+</tr>
+<tr>
+<td>Condition</td>
+<td>New, vintage, damaged, and so on.</td>
+<td>No</td>
+<td>Suggested list <em>(empty)</em></td>
+</tr>
+<tr>
+<td>How it was made</td>
+<td>Pressed, lampwork, molded, and so on.</td>
+<td>No</td>
+<td>Suggested list</td>
+</tr>
+<tr>
+<td>Design / motif</td>
+<td>The pattern or figure — leaf, skull, flower.</td>
+<td>No</td>
+<td>Suggested list</td>
+</tr>
+<tr>
+<td>Hole position</td>
+<td>Where the hole runs — top-drilled, center-drilled, 2-hole.</td>
+<td>No</td>
+<td>Suggested list</td>
+</tr>
+<tr>
+<td>Cut style</td>
+<td>Diamond cut, fancy cut, and so on.</td>
+<td>No</td>
+<td>Suggested list</td>
+</tr>
+<tr>
+<td>Other attributes</td>
+<td>Anything that doesn&#x27;t fit the fields above, kept as free notes.</td>
+<td>No</td>
+<td>Free text</td>
+</tr>
+<tr>
+<td>Photo status</td>
+<td>Whether a photo has been attached.</td>
+<td>No</td>
+<td>Fixed list</td>
+</tr>
+<tr>
+<td>Status</td>
+<td>Active or Archived. Archived items drop out of the lists.</td>
+<td>No</td>
+<td>Fixed list</td>
+</tr>
+<tr>
+<td>How it was obtained</td>
+<td>Purchased from a supplier, or assembled by you as a finished piece.</td>
+<td>No</td>
+<td>Fixed list</td>
+</tr>
+</tbody></table>
+<h3>Worth knowing</h3>
+<ul>
+<li><strong>There is no price on a product.</strong> A selling price belongs to a <em>catalog listing</em>, and what you paid belongs to a <em>stock item</em> — the same bead can be bought twice at different prices and sold at one.</li>
+<li><strong>The shop code is generated and permanent.</strong> It can&#x27;t be edited, because by the time anyone would want to, it&#x27;s on a printed label and on Etsy.</li>
+<li><strong>Photos</strong> are held separately and can be several per product.</li>
+</ul>
+<hr>
+<h2>2. Stock item fields</h2>
+<p>A <em>stock item</em> is one lot you received: these 12 strands, bought on this date, from this supplier, at this price, kept in this drawer. One product can have many stock items, and that&#x27;s normal — buying the same bead twice gives you two, not one bigger one, because each has its own cost and date.</p>
+<table><thead><tr>
+<th>Field</th>
+<th>What it holds</th>
+<th>Required</th>
+<th>Entry type</th>
+</tr></thead><tbody>
+<tr>
+<td>Product</td>
+<td>Which product this stock is of.</td>
+<td>Yes*</td>
+<td>Pick from products</td>
+</tr>
+<tr>
+<td>Description (unmatched)</td>
+<td>Used instead of a product when an item arrived that we couldn&#x27;t match.</td>
+<td>No</td>
+<td>Free text</td>
+</tr>
+<tr>
+<td>Quantity</td>
+<td>How many. Allows fractions, e.g. 2.5 ounces.</td>
+<td>Yes</td>
+<td>Number</td>
+</tr>
+<tr>
+<td>Unit</td>
+<td>What the quantity counts — strands, grams, pieces.</td>
+<td>Yes</td>
+<td>Pick list</td>
+</tr>
+<tr>
+<td>Status</td>
+<td>Available, reserved, depleted, damaged, unresolved, archived.</td>
+<td>Yes</td>
+<td>Pick list</td>
+</tr>
+<tr>
+<td>Received date</td>
+<td>When it arrived.</td>
+<td>Yes</td>
+<td>Date</td>
+</tr>
+<tr>
+<td>Cost</td>
+<td>What this particular lot cost.</td>
+<td>No</td>
+<td>Number</td>
+</tr>
+<tr>
+<td>Currency</td>
+<td>Currency of that cost. USD throughout at present.</td>
+<td>No</td>
+<td>Free text</td>
+</tr>
+<tr>
+<td>Supplier</td>
+<td>Who it came from.</td>
+<td>No</td>
+<td>Pick from vendors</td>
+</tr>
+<tr>
+<td>Supplier order</td>
+<td>The order it arrived against, if there was one.</td>
+<td>No</td>
+<td>Link</td>
+</tr>
+<tr>
+<td>Receipt line</td>
+<td>The specific line of the delivery it came from.</td>
+<td>No</td>
+<td>Link</td>
+</tr>
+<tr>
+<td>Location</td>
+<td>Where it&#x27;s kept — drawer, bin, shelf.</td>
+<td>No</td>
+<td>Pick from locations</td>
+</tr>
+<tr>
+<td>Notes</td>
+<td>Anything else about this particular lot.</td>
+<td>No</td>
+<td>Free text</td>
+</tr>
+</tbody></table>
+<p>* Either a product or a description is needed — not both.</p>
+<hr>
+<h2>3. Fixed lists</h2>
+<p>These can&#x27;t be added to without a software change.</p>
+<h3>Unit — what a quantity counts</h3>
+<p>bag, container, count, gram, other, ounce, pair, piece, set, strand, tube, unknown</p>
+<blockquote><p><code>lot</code> also exists but is never offered as a choice — it&#x27;s used internally for costing only.</p></blockquote>
+<h3>Stock status</h3>
+<p>available, reserved, depleted, damaged, unresolved, archived</p>
+<hr>
+<h2>4. Categories and subtypes</h2>
+<p>5 categories, 51 subtypes. Every product needs a category; a subtype is optional, and &#x27;Other&#x27; lets you type your own.</p>
+<p><strong>Beads</strong> (5)</p>
+<ul>
+<li>Pressed Glass</li>
+<li>Table Cut</li>
+<li>Firepolished/Faceted</li>
+<li>Czech Glass Beads</li>
+<li>Glass Beads</li>
+</ul>
+<p><strong>Findings</strong> (9)</p>
+<ul>
+<li>Stringing Materials</li>
+<li>Wire</li>
+<li>Bails, Cails, &amp; Similar</li>
+<li>Caps, Cones, &amp; Other Ends</li>
+<li>Cabochons</li>
+<li>Head Pins</li>
+<li>Leather Findings</li>
+<li>Metal Findings</li>
+<li>Rhinestones</li>
+</ul>
+<p><strong>Chains</strong> (19)</p>
+<ul>
+<li>14K Gold Filled</li>
+<li>14K Rose Gold Filled</li>
+<li>Acrylic Chain</li>
+<li>Black Gold Chain</li>
+<li>Black Gold Plated Link Chain</li>
+<li>Chain By The Foot</li>
+<li>Dangling Hand Wrapped Chain</li>
+<li>Electro-Plated Chain</li>
+<li>Freshwater Pearl Chain by the Foot</li>
+<li>Gemstone Chain</li>
+<li>Gold Chain</li>
+<li>Gold Plated Link Chain</li>
+<li>Hand Wrapped Chains</li>
+<li>Metal Link Chain</li>
+<li>Rose Gold Plated Link Chain</li>
+<li>Silver Chain</li>
+<li>Silver Plated Link Chain</li>
+<li>Stainless Steel</li>
+<li>Sterling Silver</li>
+</ul>
+<p><strong>Charms</strong> (14)</p>
+<ul>
+<li>Focal Beads / Pendants / Connectors</li>
+<li>Bezeled Gemstone Pendants And Connectors</li>
+<li>Bottle, Capsule, &amp; Container Charms &amp; Pendants</li>
+<li>Double Leafed Gemstone Pendants Collection</li>
+<li>Enamel Charms and Pendants</li>
+<li>Gemstone Charms &amp; Pendants</li>
+<li>Glass Charms &amp; Pendants</li>
+<li>Hoops</li>
+<li>Metal Charms &amp; Pendants</li>
+<li>Multicultural Charms &amp; Pendants</li>
+<li>Pearl Charms &amp; Pendants</li>
+<li>Resin Charms &amp; Pendants</li>
+<li>Shell Charms &amp; Pendants</li>
+<li>Tassels</li>
+</ul>
+<p><strong>Clasps</strong> (4)</p>
+<ul>
+<li>Lobster Clasps</li>
+<li>Magnetic Clasps</li>
+<li>Toggles And Clasps</li>
+<li>Designer Clasps</li>
+</ul>
+<hr>
+<h2>5. Suggested lists for product attributes</h2>
+<p>These came from a bead-taxonomy survey Patti compiled from other bead stores&#x27; site maps — product types and attributes only, no product names or descriptions. They are <strong>suggestions, not limits</strong>: anything typed into one of these fields is accepted and becomes a suggestion afterwards.</p>
+<table><thead><tr>
+<th>Attribute</th>
+<th>Suggestions</th>
+</tr></thead><tbody>
+<tr>
+<td>Material</td>
+<td>196</td>
+</tr>
+<tr>
+<td>Color</td>
+<td>14</td>
+</tr>
+<tr>
+<td>Size</td>
+<td>102</td>
+</tr>
+<tr>
+<td>Shape</td>
+<td>60</td>
+</tr>
+<tr>
+<td>Finish</td>
+<td>6</td>
+</tr>
+<tr>
+<td>Hole size</td>
+<td><strong>none yet</strong></td>
+</tr>
+<tr>
+<td>Origin</td>
+<td><strong>none yet</strong></td>
+</tr>
+<tr>
+<td>Strand length</td>
+<td><strong>none yet</strong></td>
+</tr>
+<tr>
+<td>Count per unit</td>
+<td><strong>none yet</strong></td>
+</tr>
+<tr>
+<td>Grade</td>
+<td><strong>none yet</strong></td>
+</tr>
+<tr>
+<td>Condition</td>
+<td><strong>none yet</strong></td>
+</tr>
+<tr>
+<td>How it was made</td>
+<td>23</td>
+</tr>
+<tr>
+<td>Design / motif</td>
+<td>37</td>
+</tr>
+<tr>
+<td>Hole position</td>
+<td>11</td>
+</tr>
+<tr>
+<td>Cut style</td>
+<td>9</td>
+</tr>
+</tbody></table>
+<h3>Shape (60)</h3>
+<p>Bar, Barrel, Beam, Bellflower, Bicone, Brick, Briolette, Bugle, Button, Cabochon, Candy Kiss, Chip, Coin, Cone, Crescent, Cube, Dagger, Diamond, Disc, Drop, Flower, Half Moon, Heart, Heishi, Hexagon, Horn, Kite, Leaf, Lentil, Marquise, Melon, Nugget, Octagon, Off Round, Oval, Pear, Pentagon, Petal, Pillow, Pinch Bead, Potato, Pyramid, Rectangle, Rice, Rondelle, Round, Shield, Slice, Spacer, Spade, Spike, Spindle, Square, Star, Teardrop, Thorn, Triangle, Trillion, Tube, Twist</p>
+<h3>Size (102)</h3>
+<p>3mm, 3x2mm, 4mm, 4x3mm, 5-7mm, 5mm, 5x3mm, 5x5mm, 6-8mm, 6/0, 6mm, 6x4mm, 6x5mm, 6x9mm, 7-10mm, 7-9mm, 7mm, 7x14mm, 7x5mm, 8-10mm, 8mm, 8mm+, 8x4mm, 8x6mm, 8x6x3mm, 8x7-20x16mm, 9-11mm, 9mm, 9x18mm, 9x6mm, 10-11mm, 10-12mm, 10-15mm, 10mm, 10x10mm, 10x3mm, 10x6mm, 10x8mm, 11-22mm, 11mm, 11x6mm, 11x7mm, 11x8-14x11mm, 11x8mm, 11x9mm, 12-15mm, 12-19mm, 12mm, 12x10mm, 12x21-15x26mm, 12x6mm, 12x8mm, 12x9mm, 13mm, 13x11mm, 13x12mm, 13x13mm, 13x8mm, 13x9mm, 14mm, 14x10mm, 14x11mm, 14x6mm, 14x7mm, 14x8mm, 15mm, 15x11mm, 15x12mm, 15x15x15mm, 16 Gauge, 16mm, 16x12mm, 16x14mm, 16x5mm, 17-18mm, 17x12mm, 17x14mm, 17x7mm, 18 Gauge, 18mm, 18x11mm, 18x12mm, 18x15mm, 19x12mm, 19x9mm, 20 Gauge, 20-33mm, 20mm, 20x12mm, 20x16mm, 20x17mm, 22 Gauge, 22mm, 22x11mm, 22x8mm, 23mm, 23x5mm, 24 Gauge, 25x10mm, 26 Gauge, 28 Gauge, 34mm+</p>
+<h3>Material (196)</h3>
+<p>Acrylic, Actinolite, Afghanite, African Turquoise Jasper, Agalmatolite, Agate, Amazonite, Amber, Amethyst, Ametrine, Ammolite, Ammonite Fossil, Andalusite, Andesine, Angelite, Apatite, Aquamarine, Aragonite, Aura Quartz, Auralite, Australian Opal, Aventurine, Azurite, Beryl, Bi-Colored Quartz, Biotite, Black Spinel, Blood Stone, Bloodstone, Blue Peruvian Opal, Bone, Botswana Agate, Brass, Bronzite, Bumblebee Jasper, Calcite, Carnelian, Cat&#x27;s Eye (Chrysoberyl), Cat&#x27;s Eye Quartz, Cat&#x27;s Eye Stone, Celestite, Chalcedony, Charoite, Chrome Diopside, Chrysocolla, Chrysoprase, Chrysotine, Cinnabar, Citrine, Clear Quartz, Coal Crystal, Copper, Coral, Coral Fossil, Corundum, Cubic Zirconia, Cuprite, DZi, Denim Blue Opal, Diopside, Dioptase, Druzy, Dumortierite, Emerald, Epidote, Ethiopian Opal, Feldspar, Ferrous Quartz, Fire Opal, Fluorite, Fossil, Freshwater Pearl, Gabbro, Garnet, Glass, GlowStone, Goldstone, Green Onyx, Grossular Garnet, Hawkeye Stone, Hematite, Hemimorphite, Hessonite Garnet, Hokutolite, Honey Opal, Hornblende, Howlite, Hypersthene, Idocrase, Indigo Gabro, Iolite, Jade, Jadeite, Jasper, K2, Kunzite, Kyanite, Labradorite, Lapis, Lapis Lazuli, Larimar, Lava, Lava Stone, Leather, Lemon Quartz, Leopardskin Jasper, Lepidocrocite, Lepidolite, Llanite, Lodalite, Magnesite, Malachite, Marble, Metal, Mexican Fire Opal, Moldavite, Mookaite, Mookaite Jasper, Moonstone, Morganite, Moss Aquamarine, Mossy Amethyst, Mother of Pearl, Natrolite, Natural Chalcedony, Natural Crystal, Obsidian, Ocean Jasper, Onyx, Opal, Opalite, Pearl, Peridot, Phlogopite, Phosphosiderite, Picture Jasper, Pietersite, Pink Amethyst, Pink Peruvian Opal, Plastic, Polymer Clay, Porcelain, Prehnite, Pyrite, Quartz, Quartzite, Rainbow Moonstone, Rainforest Stone, Resin, Rhodochrosite, Rhodolite Garnet, Rhodonite, Rhyolite, Rose Quartz, Rubber, Ruby, Ruby in Zoisite, Rutilated Quartz, Sandstone, Sapphire, Sea Sediment, Selenite, Seraphinite, Serpentine, Shell, Shungite, Silver, Smoky Quartz, Snowflake Obsidian, Sodalite, Solar Quartz, Spessartite Garnet, Spinel, Stone Serpentine, Strawberry Quartz, Sugilite, Sunstone, Tanzanian Green Opal, Tanzanite, Terahertz Stone, Thulite, Tiger Eye, Tiger Eye Stone, Tiger Iron, Topaz, Tourmalinated Quartz, Tourmaline, Tsavorite Garnet, Turkish Chalcedony, Turquoise, Unakite, Variscite, Verdite, Wood, Zircon, Zoisite</p>
+<h3>Color (14)</h3>
+<p>Black, Blue, Brown, Golden, Green, Grey, Multi Color, Orange, Pink, Purple, Red, Rose Gold, White, Yellow</p>
+<h3>Finish (6)</h3>
+<p>Corrugated, Frosted, Matte, Metallic, Stardust, Waxed</p>
+<h3>How it was made (23)</h3>
+<p>Antiqued, Bezel Set, Carved, Embossed, Enamel Plated, Faceted, Fire-Polished / Faceted, Gold Plated, Hammer Faceted, Hand Carved, Hand Cut, Hand Faceted, Hand Wrapped, Lampwork, Laser Etched, Leafed, Micro Faceted, Millefiori, Pressed Glass, Silver Plated, Table Cut, Tumbled, Wire Wrapped</p>
+<h3>Design / motif (37)</h3>
+<p>Aster, Bee, Bird, Cat, Chili Pepper, Coffee Bean, Cross, Dice, Domino, Dragonfly, Dutch Clog, Egyptian Cartouche, Egyptian Cat, Fish, Fossil, Goddess, Greek Key, Ladybug, Lotus, Moon Face, Nautilus, Owl, Pig, Pine Cone, Quilted, River, Scarab, Snail, Star, Starburst, Sugar Skull, Sun, Sunburst, Swallow, Triangle Motif, Tree of Life, Yin Yang</p>
+<h3>Hole position (11)</h3>
+<p>2-Hole, Alternate Hole, Center-Drilled, Corner-Drilled, Diagonal Hole, Double-Drilled, Large Hole, Short Hole, Side-Drilled, Straight-Drilled, Top-Drilled</p>
+<h3>Cut style (9)</h3>
+<p>Central Cut, Chopped, Diamond Cut, Fancy Cut, Gem Cut, Grooved, Pineapple Cut, Saturn Cut, Scalloped</p>
+<hr>
+<h2>6. Attributes with no suggestions yet</h2>
+<p>6 of the 15 attribute fields have no suggested values at all. They work — you can type into them — but the drop-down is empty until values appear on real products.</p>
+<ul>
+<li><strong>Hole size</strong> — Diameter of the hole.</li>
+<li><strong>Origin</strong> — Where it was made, e.g. Czech Republic.</li>
+<li><strong>Strand length</strong> — How long a strand is, e.g. 16 inches.</li>
+<li><strong>Count per unit</strong> — How many beads on a strand or in a bag.</li>
+<li><strong>Grade</strong> — Quality grading, where a supplier gives one.</li>
+<li><strong>Condition</strong> — New, vintage, damaged, and so on.</li>
+</ul>
+<blockquote><p><strong>Worth a decision:</strong> are these worth seeding with a starting list, the way the others were? Or are they genuinely free-form, where a fixed list would get in the way more than it helps?</p></blockquote>
+<hr>
+<h2>Questions this raises</h2>
+<p>Things to think about while refining requirements:</p>
+<ol>
+<li><strong>Are any of the 15 attributes ones you&#x27;d never use?</strong> Each one is a field on the product form and a column the importer tries to fill.</li>
+<li><strong>Is anything missing?</strong> Adding an attribute is a real change — it touches the form, the importer and the database — but an early one is much cheaper than a late one.</li>
+<li><strong>Do the categories match how you actually group things?</strong> The five above came from other shops&#x27; websites, not from your stock.</li>
+<li><strong>Are the subtype lists right?</strong> Chains has 19 and Clasps has 4, which may say more about the shops surveyed than about how you&#x27;d divide them.</li>
+<li><strong>Should the six empty attributes get starting lists?</strong></li>
+</ol>
+<hr>
+<p><sub>Generated by <code>python -m scripts.make_requirements_reference</code>. Re-run it after any change to the product or inventory fields.</sub></p>
+</body></html>

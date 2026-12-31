@@ -49,7 +49,7 @@ a half-known item should still be recordable, and filled in later.
 | Condition | New, vintage, damaged, and so on. | No | Suggested list *(empty)* |
 | How it was made | Pressed, lampwork, molded, and so on. | No | Suggested list |
 | Design / motif | The pattern or figure — leaf, skull, flower. | No | Suggested list |
-| Hole position | Where the hole runs — top-drilled, centre-drilled, 2-hole. | No | Suggested list |
+| Hole position | Where the hole runs — top-drilled, center-drilled, 2-hole. | No | Suggested list |
 | Cut style | Diamond cut, fancy cut, and so on. | No | Suggested list |
 | Other attributes | Anything that doesn't fit the fields above, kept as free notes. | No | Free text |
 | Photo status | Whether a photo has been attached. | No | Fixed list |
