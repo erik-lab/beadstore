@@ -12,7 +12,17 @@ class Settings(BaseSettings):
     supabase_url: str = ""
     supabase_jwt_secret: str = "dev-secret-change-me"
     supabase_jwt_audience: str = "authenticated"
+    # Who may use the back office. A valid Supabase token is necessary but no
+    # longer sufficient: see _permitted_to_sign_in in core/security.py.
+    #
+    # `allow_public_signup` true means any Supabase account in the project gets
+    # in — the behaviour this app shipped with, kept only as a development
+    # escape hatch. False (the default) means a first-time login is admitted
+    # only if its address is on allowed_user_emails. Anyone who already has a
+    # profile row keeps working under either setting, so a mistake here cannot
+    # lock the shop out of its own app.
     allow_public_signup: bool = False
+    allowed_user_emails: str = ""
     cors_origins: str = "http://localhost:5173"
     # Enables AI-assisted order email parsing (Order Email Scan → Record Order).
     anthropic_api_key: str = ""
@@ -92,6 +102,11 @@ class Settings(BaseSettings):
     @property
     def cors_origin_list(self) -> list[str]:
         return [origin.strip() for origin in self.cors_origins.split(",") if origin.strip()]
+
+    @property
+    def allowed_user_email_set(self) -> set[str]:
+        """Lowercased, so the allowlist isn't defeated by capitalisation."""
+        return {email.strip().lower() for email in self.allowed_user_emails.split(",") if email.strip()}
 
 
 @lru_cache

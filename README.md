@@ -206,7 +206,8 @@ safe to re-run and only installs what's missing/outdated.
 | `SUPABASE_URL` | Supabase project URL |
 | `SUPABASE_JWT_SECRET` | Used to verify Supabase-issued JWTs (Project Settings → API → JWT Secret) |
 | `SUPABASE_JWT_AUDIENCE` | Expected JWT audience, normally `authenticated` |
-| `ALLOW_PUBLIC_SIGNUP` | Feature flag, keep `false` — accounts are created manually (see Supabase Setup) |
+| `ALLOWED_USER_EMAILS` | Comma-separated addresses allowed to sign in for the first time. Required — an empty value admits nobody new |
+| `ALLOW_PUBLIC_SIGNUP` | `true` lets any Supabase account in the project straight in. Development only; keep `false` |
 | `CORS_ORIGINS` | Comma-separated allowed frontend origins, e.g. `http://localhost:5193` for local dev |
 
 ### Frontend (`frontend/.env`)
@@ -224,16 +225,22 @@ direct browser-to-database calls.
 ## Supabase Setup
 
 1. Create a Supabase project (Erik).
-2. In **Authentication → Providers**, keep Email enabled and disable public sign-ups if the
-   project-level toggle allows it — self-signup is also blocked at the app layer
-   (`ALLOW_PUBLIC_SIGNUP=false`).
-3. Create one Supabase Auth user per person (Patti and Erik), each with their own email/password —
+2. In **Authentication → Sign In / Providers**, keep Email enabled and turn **"Allow new users
+   to sign up" OFF**. This matters more than it looks: a Supabase account in this project is
+   what the back office authenticates against, so with that toggle on, anyone who signs up
+   could reach the whole inventory. It ships **on** by default.
+3. Set `ALLOWED_USER_EMAILS` in `backend/.env` (and in Render) to the addresses allowed to sign
+   in. This is the second lock — the app refuses a first-time sign-in from any other address
+   even if the Supabase toggle is wrong. Someone who already has a profile is never locked out
+   by it, so a typo here is recoverable.
+4. Create one Supabase Auth user per person (Patti and Erik), each with their own email/password —
    no shared credentials. This can be done from the Supabase dashboard under
-   **Authentication → Users → Add user**.
-4. Copy the project URL and anon key into `frontend/.env`.
-5. Copy the project URL and JWT secret (**Project Settings → API → JWT Secret**) into
+   **Authentication → Users → Add user**. Their addresses must also appear in
+   `ALLOWED_USER_EMAILS`.
+5. Copy the project URL and anon key into `frontend/.env`.
+6. Copy the project URL and JWT secret (**Project Settings → API → JWT Secret**) into
    `backend/.env`.
-6. Copy the Postgres connection string (**Project Settings → Database**) into
+7. Copy the Postgres connection string (**Project Settings → Database**) into
    `backend/.env` as `DATABASE_URL` (pooled/session mode) and `DATABASE_URL_MIGRATIONS`
    (direct connection, used only for running Alembic).
 

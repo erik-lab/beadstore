@@ -2,6 +2,7 @@ import uuid
 from datetime import datetime, timedelta, timezone
 
 import jwt
+import pytest
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -173,3 +174,87 @@ def test_concurrent_first_login_does_not_500(client, monkeypatch):
     resp = client.get("/api/v1/auth/me", headers={"Authorization": f"Bearer {token}"})
     assert resp.status_code == 200
     assert resp.json()["email"] == "patti@example.com"
+
+
+# --- Who may use the back office -----------------------------------------
+# Authenticating against Supabase and being allowed into this app are two
+# different things. They were the same thing until the project's "Allow new
+# users to sign up" toggle was found switched on, which meant a stranger who
+# signed up was provisioned a profile on sight and could read and delete the
+# shop's entire inventory. See docs/decisions/0026-a-valid-login-is-not-an-
+# authorization.md.
+
+
+@pytest.fixture()
+def gated(monkeypatch):
+    """Close the gate conftest opens for the rest of the suite."""
+    from app.core.security import settings as security_settings
+
+    monkeypatch.setattr(security_settings, "allow_public_signup", False)
+    monkeypatch.setattr(security_settings, "allowed_user_emails", "patti@example.com, erik@example.com")
+    return security_settings
+
+
+def _me(client, email):
+    return client.get("/api/v1/auth/me", headers={"Authorization": f"Bearer {make_token(email=email)}"})
+
+
+def test_an_unlisted_account_is_refused_even_with_a_valid_token(client, gated):
+    resp = _me(client, "stranger@example.com")
+    assert resp.status_code == 403
+    assert "isn't authorized" in resp.json()["detail"]
+
+
+def test_an_unlisted_account_creates_no_profile(client, gated, db_session):
+    """The refusal has to happen before provisioning, or a rejected stranger
+    is quietly grandfathered in by the existing-profile rule below."""
+    from app.models.profile import Profile
+
+    _me(client, "stranger@example.com")
+    assert db_session.query(Profile).filter(Profile.email == "stranger@example.com").count() == 0
+
+
+def test_a_listed_account_is_admitted(client, gated):
+    resp = _me(client, "patti@example.com")
+    assert resp.status_code == 200
+    assert resp.json()["email"] == "patti@example.com"
+
+
+def test_the_allowlist_ignores_capitalisation(client, gated):
+    """Supabase lowercases addresses, but the allowlist is typed by hand into
+    Render's environment, so it must not matter how it was typed."""
+    assert _me(client, "PATTI@example.com").status_code == 200
+
+
+def test_an_existing_user_is_never_locked_out_by_the_allowlist(client, gated, db_session):
+    """The property that makes this safe to deploy: a mistyped or empty
+    allowlist cannot shut out someone already using the app."""
+    from app.models.profile import Profile
+
+    user_id = uuid.uuid4()
+    db_session.add(Profile(id=user_id, email="already.here@example.com"))
+    db_session.commit()
+
+    token = make_token(user_id=str(user_id), email="already.here@example.com")
+    resp = client.get("/api/v1/auth/me", headers={"Authorization": f"Bearer {token}"})
+    assert resp.status_code == 200
+
+
+def test_an_empty_allowlist_refuses_rather_than_admits(client, monkeypatch):
+    """Fails closed. An unset environment variable must not mean 'anyone'."""
+    from app.core.security import settings as security_settings
+
+    monkeypatch.setattr(security_settings, "allow_public_signup", False)
+    monkeypatch.setattr(security_settings, "allowed_user_emails", "")
+    assert _me(client, "anyone@example.com").status_code == 403
+
+
+def test_public_signup_reopens_the_gate(client, monkeypatch):
+    """The documented escape hatch, for development. Until now the flag was
+    read nowhere at all despite being documented in four places as the thing
+    that kept signup closed."""
+    from app.core.security import settings as security_settings
+
+    monkeypatch.setattr(security_settings, "allow_public_signup", True)
+    monkeypatch.setattr(security_settings, "allowed_user_emails", "")
+    assert _me(client, "anyone@example.com").status_code == 200

@@ -24,6 +24,13 @@ from app.main import app
 
 settings = get_settings()
 
+# Every test but the sign-in-gate ones invents an email and expects to be let
+# in, so the gate is opened here rather than threading an allowlist through
+# 400 tests that aren't about it. The gate itself is covered explicitly in
+# test_auth.py, which sets these per test.
+settings.allow_public_signup = True
+settings.allowed_user_emails = ""
+
 TEST_DATABASE_URL = "sqlite:///:memory:"
 
 

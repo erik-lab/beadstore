@@ -1,3 +1,4 @@
+import logging
 import uuid
 from datetime import datetime, timezone
 
@@ -15,6 +16,7 @@ from app.models.api_client import ApiClient
 from app.models.enums import ApiClientKind, ApiClientStatus
 from app.models.profile import Profile
 
+logger = logging.getLogger(__name__)
 settings = get_settings()
 bearer_scheme = HTTPBearer(auto_error=False)
 api_key_header = APIKeyHeader(name="X-API-Key", auto_error=False)
@@ -71,6 +73,26 @@ def decode_supabase_jwt(token: str) -> dict:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid authentication token")
 
 
+def _permitted_to_sign_in(email: str | None) -> bool:
+    """Whether a Supabase account with no profile here may be admitted.
+
+    Authenticating against Supabase and being allowed into this back office
+    are two different things, and this function is the only place that says
+    so. Before it existed, any valid token provisioned a profile on sight, so
+    the entire gate was the project's "Allow new users to sign up" toggle —
+    which was on. A stranger who signed up could see and delete the shop's
+    whole inventory.
+
+    Callers only reach here when the user has no profile yet. Anyone who
+    already has one is admitted without consulting this, which is deliberate:
+    an allowlist mistyped in Render's environment must not be able to lock
+    Patti out of her own app at 9pm.
+    """
+    if settings.allow_public_signup:
+        return True
+    return bool(email) and email.strip().lower() in settings.allowed_user_email_set
+
+
 def get_current_user(
     credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
     db: Session = Depends(get_db),
@@ -92,6 +114,20 @@ def get_current_user(
 
     profile = db.get(Profile, user_uuid)
     if profile is None:
+        if not _permitted_to_sign_in(email):
+            # 403, not 401: the token is valid and the sign-in worked. What
+            # failed is authorization for this particular app, and saying so
+            # plainly is what stops a legitimate new user retrying their
+            # password forever. It tells an attacker only that an allowlist
+            # exists, which is not worth hiding.
+            logger.warning("Refused an unlisted account: %s (user %s)", email or "no email", user_uuid)
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail=(
+                    "This account isn't authorized for Patti Back Office. "
+                    "Signing in worked, but the address has to be added first."
+                ),
+            )
         profile = Profile(id=user_uuid, email=email or "unknown@example.com")
         db.add(profile)
         try:
