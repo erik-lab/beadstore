@@ -71,7 +71,17 @@ def client(db_engine):
     app.dependency_overrides.clear()
 
 
-def make_token(user_id: str | None = None, email: str = "patti@example.com") -> str:
+def make_token(
+    user_id: str | None = None,
+    email: str = "patti@example.com",
+    aal: str | None = None,
+) -> str:
+    """A Supabase-shaped access token.
+
+    `aal` is omitted by default rather than set to "aal1", because that is
+    what a real password-only token looks like — Supabase documents a token
+    with no aal claim as being aal1, and the code has to read it that way.
+    """
     user_id = user_id or str(uuid.uuid4())
     payload = {
         "sub": user_id,
@@ -79,6 +89,8 @@ def make_token(user_id: str | None = None, email: str = "patti@example.com") -> 
         "aud": settings.supabase_jwt_audience,
         "exp": datetime.now(timezone.utc) + timedelta(hours=1),
     }
+    if aal is not None:
+        payload["aal"] = aal
     return jwt.encode(payload, settings.supabase_jwt_secret, algorithm="HS256")
 
 

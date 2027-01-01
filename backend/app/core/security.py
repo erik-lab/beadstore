@@ -40,9 +40,18 @@ def _get_jwks_client() -> PyJWKClient:
 
 
 class CurrentUser:
-    def __init__(self, user_id: str, email: str | None):
+    def __init__(self, user_id: str, email: str | None, aal: str = "aal1"):
         self.id = user_id
         self.email = email
+        # Supabase's Authenticator Assurance Level: "aal1" is a password
+        # alone, "aal2" means a second factor was verified this session. A
+        # token carrying no `aal` claim is aal1 by definition, per Supabase's
+        # docs, so the default here is the safe reading rather than a guess.
+        self.aal = aal
+
+    @property
+    def has_second_factor(self) -> bool:
+        return self.aal == "aal2"
 
 
 def decode_supabase_jwt(token: str) -> dict:
@@ -93,10 +102,15 @@ def _permitted_to_sign_in(email: str | None) -> bool:
     return bool(email) and email.strip().lower() in settings.allowed_user_email_set
 
 
-def get_current_user(
+def get_current_user_any_factor(
     credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
     db: Session = Depends(get_db),
 ) -> CurrentUser:
+    """Resolve the caller without asking whether they have a second factor.
+
+    Only /auth/me should depend on this. Everything else goes through
+    get_current_user below, which adds the MFA check.
+    """
     if credentials is None:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
@@ -151,7 +165,32 @@ def get_current_user(
     db.info["actor_id"] = user_uuid
     db.info["actor_email"] = profile.email
 
-    return CurrentUser(user_id=user_id, email=profile.email)
+    return CurrentUser(user_id=user_id, email=profile.email, aal=payload.get("aal") or "aal1")
+
+
+def get_current_user(current_user: CurrentUser = Depends(get_current_user_any_factor)) -> CurrentUser:
+    """The caller, required to have a second factor when the shop demands one.
+
+    This is deliberately the name the 22 existing routers already depend on,
+    rather than a new one they would each have to be switched to. A security
+    control applied by editing 22 files is a security control with a hole in
+    it the day someone adds the 23rd; this way a new router is protected by
+    writing the same line everything else already writes, and opting *out*
+    is what takes a deliberate act.
+
+    Password-only access is exactly what the allowlist cannot help with — see
+    docs/decisions/0026. A stolen password for a listed address walks in.
+    """
+    if settings.require_mfa and not current_user.has_second_factor:
+        logger.warning("Refused a password-only session for %s", current_user.email)
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail=(
+                "This shop requires a second factor. Finish signing in with your "
+                "authenticator app, or set one up in Settings."
+            ),
+        )
+    return current_user
 
 
 # --- Non-human API credentials (storefront app, Etsy integration) ---------

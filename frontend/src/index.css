@@ -943,3 +943,66 @@ legend {
   gap: 6px;
   margin-bottom: 8px;
 }
+
+/* --- Two-step sign-in ---------------------------------------------------
+   The code box is deliberately large and monospaced: it is typed under mild
+   time pressure from a phone screen, often by someone reading digits aloud
+   to themselves. */
+.code-input {
+  font: 600 1.6rem/1 "Cascadia Mono", Consolas, ui-monospace, monospace;
+  letter-spacing: 0.35em;
+  text-align: center;
+  padding: 0.6rem 0.5rem;
+  /* Wide enough for all six digits: letter-spacing adds a gap after the
+     last character too, so a box sized to 6ch clips the sixth. The indent
+     puts back the half-gap that otherwise shifts the digits left. */
+  width: 12ch;
+  text-indent: 0.35em;
+}
+.qr {
+  /* Supabase returns an SVG, so it scales; cap it so it doesn't fill a
+     desktop card, and keep it white-backed for scanners in dark mode. */
+  width: 180px;
+  height: 180px;
+  background: #fff;
+  padding: 8px;
+  border-radius: 6px;
+  align-self: flex-start;
+}
+.secret {
+  display: inline-block;
+  font-family: "Cascadia Mono", Consolas, ui-monospace, monospace;
+  letter-spacing: 0.08em;
+  word-break: break-all;
+  padding: 4px 8px;
+}
+.auth-screen {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 100vh;
+  padding: 1rem;
+}
+.auth-card {
+  width: 100%;
+  max-width: 360px;
+  padding: 1.5rem;
+  border: 1px solid var(--border, #e4e4e7);
+  border-radius: 10px;
+  background: var(--surface, #fff);
+}
+.btn-link {
+  background: none;
+  border: 0;
+  padding: 0;
+  color: var(--accent, #6d28d9);
+  text-decoration: underline;
+  cursor: pointer;
+  font: inherit;
+  width: auto;
+}
+.button-row {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+}

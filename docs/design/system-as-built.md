@@ -64,6 +64,8 @@ system. **Scaffolding** — exists, nothing uses it yet.
 | **Mold Designer** | Built | `services/mold_service.py` | [mold-designer.md](mold-designer.md), [assumptions](mold-engine-assumptions.md), [overview](mold-engine-overview.md) | 35 |
 | **Audit log** | Live | `models/audit_log.py`, `before_flush` listener | — | 4 — [ADR-0018](../decisions/0018-scaffolding-ahead-of-need.md) |
 | **Settings** (avatar, theme) | Live | `routers/auth.py` | — | — |
+| Sign-in allowlist | Live | `core/security.py` | [ADR-0026](../decisions/0026-a-valid-login-is-not-an-authorization.md) | 7 |
+| Two-step sign-in (TOTP) | Built, not enforced | `core/security.py`, `lib/mfa.ts`, `pages/settings/TwoFactorSection.tsx` | [ADR-0027](../decisions/0027-a-password-is-one-lock-not-two.md) | 6 |
 | **Hints** | Live | `routers/hints.py` | — | 5 |
 
 Two of these were on the MVP's *deferred* list and were built anyway when

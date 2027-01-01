@@ -5,6 +5,7 @@ import { resizeImageToAvatar } from "../lib/avatarUpload";
 import type { Theme } from "../lib/types";
 import { Avatar } from "../components/Avatar";
 import { Loading } from "../components/States";
+import { TwoFactorSection } from "./settings/TwoFactorSection";
 
 const THEME_OPTIONS: { value: Theme; label: string; description: string }[] = [
   { value: "system", label: "Match device", description: "Follow your browser/OS light or dark setting." },
@@ -100,6 +101,8 @@ export function SettingsPage() {
           />
         </div>
       </section>
+
+      <TwoFactorSection />
 
       <section className="detail-section">
         <h2>Theme</h2>

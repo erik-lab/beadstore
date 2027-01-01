@@ -53,6 +53,7 @@ environment.
 | `SUPABASE_JWT_SECRET` | The legacy JWT secret from Supabase (kept as a fallback; current Supabase projects verify most tokens via JWKS using `SUPABASE_URL` instead) |
 | `SUPABASE_JWT_AUDIENCE` | `authenticated` |
 | `ALLOWED_USER_EMAILS` | The addresses allowed to sign in, comma-separated. Without it no **new** person can get in; existing users are unaffected |
+| `REQUIRE_MFA` | `false` until both accounts have enrolled a second factor; then `true` |
 | `ALLOW_PUBLIC_SIGNUP` | `false` — `true` would admit any Supabase account in the project |
 | `CORS_ORIGINS` | No longer functionally required (frontend and API are same-origin in production) — safe to leave as-is or set to the service's own URL; it only matters for local dev's split frontend/backend processes |
 

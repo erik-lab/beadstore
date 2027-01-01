@@ -258,3 +258,63 @@ def test_public_signup_reopens_the_gate(client, monkeypatch):
     monkeypatch.setattr(security_settings, "allow_public_signup", True)
     monkeypatch.setattr(security_settings, "allowed_user_emails", "")
     assert _me(client, "anyone@example.com").status_code == 200
+
+
+# --- Requiring a second factor -------------------------------------------
+# The allowlist in ADR-0026 decides who may enter; it does nothing about a
+# stolen password for an address that is on it. This is that second lock.
+# See docs/decisions/0027-require-a-second-factor.md.
+
+
+@pytest.fixture()
+def mfa_required(monkeypatch):
+    from app.core.security import settings as security_settings
+
+    monkeypatch.setattr(security_settings, "require_mfa", True)
+    return security_settings
+
+
+def _vendors(client, **token_kwargs):
+    token = make_token(**token_kwargs)
+    return client.get("/api/v1/vendors", headers={"Authorization": f"Bearer {token}"})
+
+
+def test_a_password_only_session_is_refused_when_mfa_is_required(client, mfa_required):
+    resp = _vendors(client, aal="aal1")
+    assert resp.status_code == 403
+    assert "second factor" in resp.json()["detail"]
+
+
+def test_a_token_with_no_aal_claim_counts_as_password_only(client, mfa_required):
+    """Supabase documents a missing aal claim as aal1. Reading it as anything
+    else would let an older token bypass the whole check."""
+    assert _vendors(client).status_code == 403
+
+
+def test_a_second_factor_session_is_admitted(client, mfa_required):
+    assert _vendors(client, aal="aal2").status_code == 200
+
+
+def test_nothing_changes_while_mfa_is_switched_off(client):
+    """The rollout depends on this: the flag ships off, both people enrol,
+    and only then is it turned on."""
+    assert _vendors(client, aal="aal1").status_code == 200
+    assert _vendors(client).status_code == 200
+
+
+def test_auth_me_stays_reachable_without_a_second_factor(client, mfa_required):
+    """The chicken-and-egg guard. /auth/me is how the frontend discovers a
+    factor is needed, so gating it would leave anyone who hasn't enrolled
+    unable to load the app far enough to enrol."""
+    token = make_token(email="patti@example.com", aal="aal1")
+    resp = client.get("/api/v1/auth/me", headers={"Authorization": f"Bearer {token}"})
+    assert resp.status_code == 200
+    assert resp.json()["mfa_required"] is True
+    assert resp.json()["mfa_satisfied"] is False
+
+
+def test_auth_me_reports_a_satisfied_session(client, mfa_required):
+    token = make_token(email="patti@example.com", aal="aal2")
+    body = client.get("/api/v1/auth/me", headers={"Authorization": f"Bearer {token}"}).json()
+    assert body["mfa_required"] is True
+    assert body["mfa_satisfied"] is True

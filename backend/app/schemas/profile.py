@@ -13,6 +13,12 @@ class ProfileRead(ORMModel):
     display_name: str | None = None
     avatar_data_url: str | None = None
     theme: str
+    # Not columns. Set on the object by /auth/me so the frontend can decide
+    # between "ask for a code" and "offer to set one up" without having to
+    # re-derive the shop's policy for itself. Defaults keep every other
+    # endpoint that returns a ProfileRead honest.
+    mfa_required: bool = False
+    mfa_satisfied: bool = True
 
 
 class ProfileUpdate(BaseModel):

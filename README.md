@@ -208,6 +208,7 @@ safe to re-run and only installs what's missing/outdated.
 | `SUPABASE_JWT_AUDIENCE` | Expected JWT audience, normally `authenticated` |
 | `ALLOWED_USER_EMAILS` | Comma-separated addresses allowed to sign in for the first time. Required — an empty value admits nobody new |
 | `ALLOW_PUBLIC_SIGNUP` | `true` lets any Supabase account in the project straight in. Development only; keep `false` |
+| `REQUIRE_MFA` | `true` refuses any session that hasn't verified a second factor. Leave `false` until everyone has enrolled — see below |
 | `CORS_ORIGINS` | Comma-separated allowed frontend origins, e.g. `http://localhost:5193` for local dev |
 
 ### Frontend (`frontend/.env`)
@@ -237,12 +238,39 @@ direct browser-to-database calls.
    no shared credentials. This can be done from the Supabase dashboard under
    **Authentication → Users → Add user**. Their addresses must also appear in
    `ALLOWED_USER_EMAILS`.
-5. Copy the project URL and anon key into `frontend/.env`.
-6. Copy the project URL and JWT secret (**Project Settings → API → JWT Secret**) into
+5. In **Authentication → Multi-Factor Authentication**, confirm **App Authenticator (TOTP)**
+   is enabled. It is on by default. SMS is Pro-plan only and isn't used — see
+   [ADR-0027](docs/decisions/0027-a-password-is-one-lock-not-two.md).
+6. Copy the project URL and anon key into `frontend/.env`.
+7. Copy the project URL and JWT secret (**Project Settings → API → JWT Secret**) into
    `backend/.env`.
-7. Copy the Postgres connection string (**Project Settings → Database**) into
+8. Copy the Postgres connection string (**Project Settings → Database**) into
    `backend/.env` as `DATABASE_URL` (pooled/session mode) and `DATABASE_URL_MIGRATIONS`
    (direct connection, used only for running Alembic).
+
+## Turning on two-step sign-in
+
+A password alone is one lock. The allowlist decides *who* may sign in; it does nothing
+about a stolen password belonging to someone on it. Behind this login are supplier
+invoices, cost prices, a connected mailbox, and the ability to delete products outright.
+
+**Do this in order.** Turning enforcement on before everyone has enrolled locks out
+whoever hasn't — including whoever would have to turn it back off.
+
+1. Deploy with `REQUIRE_MFA=false` (the default).
+2. Each person signs in, opens **Settings → Two-step sign-in**, and presses **Set up**.
+   Scan the QR code with an authenticator app — Google Authenticator, Microsoft
+   Authenticator, 1Password and Authy all work — then type the 6-digit code to confirm.
+   Nothing is in force until that code is accepted.
+3. Check both accounts show **On** under Settings.
+4. Set `REQUIRE_MFA=true` in Render and redeploy.
+
+After that, signing in asks for a code before the app loads. `/auth/me` deliberately
+stays reachable without a code, so the enrolment screen can never lock itself away;
+every other endpoint refuses a password-only session with a 403.
+
+To remove a factor, use **Remove** in the same section — it takes effect immediately,
+and with `REQUIRE_MFA=true` that account can't get back in until it enrols again.
 
 ## Migrations
 

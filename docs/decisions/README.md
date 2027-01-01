@@ -73,6 +73,7 @@ decision to record.
 | [0024](0024-no-frontend-test-suite-drive-the-browser.md) | No frontend test suite; drive the real browser | Accepted, with the gap stated |
 | [0025](0025-pwa-not-a-native-app.md) | A PWA, not a native app | Accepted |
 | [0026](0026-a-valid-login-is-not-an-authorization.md) | A valid Supabase login is not an authorization | Accepted |
+| [0027](0027-a-password-is-one-lock-not-two.md) | A password is one lock, not two — TOTP behind a rollout flag | Accepted |
 
 ## Standing principles
 

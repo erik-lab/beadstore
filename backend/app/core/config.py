@@ -23,6 +23,14 @@ class Settings(BaseSettings):
     # lock the shop out of its own app.
     allow_public_signup: bool = False
     allowed_user_emails: str = ""
+    # Require a second factor. Off by default, and the rollout order matters:
+    # ship the enrolment UI, have both people enrol, and only then turn this
+    # on. Flipping it first locks out whoever hasn't enrolled.
+    #
+    # /auth/me stays reachable at aal1 whatever this is set to, because it is
+    # what tells the frontend that a second factor is needed — gate it and a
+    # user who hasn't enrolled can never reach the screen that lets them.
+    require_mfa: bool = False
     cors_origins: str = "http://localhost:5173"
     # Enables AI-assisted order email parsing (Order Email Scan → Record Order).
     anthropic_api_key: str = ""
