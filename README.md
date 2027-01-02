@@ -272,6 +272,28 @@ every other endpoint refuses a password-only session with a 403.
 To remove a factor, use **Remove** in the same section — it takes effect immediately,
 and with `REQUIRE_MFA=true` that account can't get back in until it enrols again.
 
+### If someone loses their phone
+
+They can't fix this themselves, and Supabase issues no recovery codes for project
+users — so this is the only way back in:
+
+```bash
+cd backend
+SUPABASE_SERVICE_ROLE_KEY=... ./.venv/bin/python scripts/clear_mfa_factor.py patti@example.com
+```
+
+The key comes from Supabase (**Project Settings → API → service_role**) and is passed
+for that one run only. Don't put it in `backend/.env` and don't add it to Render —
+nothing that runs unattended should be able to strip someone's second factor. The
+script lists what it's about to remove and makes you type `yes`.
+
+Confirm who you're actually talking to first. The script can't, and "I'm locked out"
+is the easiest story in the world to tell. See
+[ADR-0028](docs/decisions/0028-break-glass-for-a-lost-authenticator.md).
+
+Worth rehearsing once, before you need it: enrol a spare factor, clear it with the
+script, enrol again.
+
 ## Migrations
 
 ```bash

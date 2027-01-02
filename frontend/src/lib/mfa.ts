@@ -53,8 +53,23 @@ export interface EnrollmentStart {
   secret: string;
 }
 
+/** What the authenticator app shows in its list.
+ *
+ *  Without this, Supabase falls back to the origin the enrolment came from,
+ *  which produced entries reading "localhost (3000:erik@...)" — unidentifiable
+ *  in an app holding a dozen codes, and the same name whether it came from a
+ *  dev machine or production. The authenticator shows "<issuer> (<email>)".
+ */
+const ISSUER = "Patti Back Office";
+
 export async function startEnrollment(): Promise<EnrollmentStart> {
-  const { data, error } = await supabase.auth.mfa.enroll({ factorType: "totp" });
+  const { data, error } = await supabase.auth.mfa.enroll({
+    factorType: "totp",
+    issuer: ISSUER,
+    // Ours, not the phone's: this is the label in Settings, where it
+    // distinguishes one device from another.
+    friendlyName: `Authenticator (${new Date().toLocaleDateString()})`,
+  });
   if (error || !data) throw new Error(error?.message ?? "Could not start setup.");
   return { factorId: data.id, qrCode: data.totp.qr_code, secret: data.totp.secret };
 }

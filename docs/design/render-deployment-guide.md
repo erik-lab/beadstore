@@ -67,6 +67,11 @@ set environment variables visible to the whole service's build, not just the sta
 | `VITE_SUPABASE_URL` | Same Supabase project URL as the backend |
 | `VITE_SUPABASE_ANON_KEY` | Supabase **anon `public`** key (Project Settings → API → Project API keys) — never the `service_role` key |
 
+> The `service_role` key has exactly one sanctioned use in this project, and it is
+> not a deployed one: `backend/scripts/clear_mfa_factor.py`, run by hand to clear a
+> lost authenticator ([ADR-0028](../decisions/0028-break-glass-for-a-lost-authenticator.md)).
+> It must never be set as an environment variable here.
+
 Leave `DATABASE_URL_MIGRATIONS` unset — it falls back to `DATABASE_URL` automatically.
 
 ## Already handled in the repo, nothing to configure

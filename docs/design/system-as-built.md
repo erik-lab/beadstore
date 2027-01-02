@@ -66,6 +66,7 @@ system. **Scaffolding** — exists, nothing uses it yet.
 | **Settings** (avatar, theme) | Live | `routers/auth.py` | — | — |
 | Sign-in allowlist | Live | `core/security.py` | [ADR-0026](../decisions/0026-a-valid-login-is-not-an-authorization.md) | 7 |
 | Two-step sign-in (TOTP) | Built, not enforced | `core/security.py`, `lib/mfa.ts`, `pages/settings/TwoFactorSection.tsx` | [ADR-0027](../decisions/0027-a-password-is-one-lock-not-two.md) | 6 |
+| MFA break-glass (manual) | Built, never run for real | `scripts/clear_mfa_factor.py` | [ADR-0028](../decisions/0028-break-glass-for-a-lost-authenticator.md) | stub-tested |
 | **Hints** | Live | `routers/hints.py` | — | 5 |
 
 Two of these were on the MVP's *deferred* list and were built anyway when
